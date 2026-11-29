@@ -269,7 +269,17 @@ main :is(section, .encart):nth-of-type(4n) > h2::before, .etape:nth-child(4n) h3
 .ticket h2::before { display: none; }
 .logiciel img { filter: drop-shadow(0 6px 0 color-mix(in srgb, var(--ciel) 45%, transparent)); }
 @media (max-width: 760px) { .accueil { grid-template-columns: minmax(0, 1fr); } .lettres { justify-content: start; padding: 6px 0; font-size: clamp(2.2rem, 13vw, 3.4rem); } }
-@media (prefers-reduced-motion: reduce) { .lettres:not(.clic) span { animation: none; } }
+.leger .lettres:not(.clic) span { animation: none; }
 /* Pages courtes : le bas de page reste en bas. clip : une lettre qui vole hors de l'écran ne fait pas défiler la page. */
 body { display: flex; flex-direction: column; min-height: 100vh; overflow-x: clip; }
 body > main { flex: 1; align-content: start; }
+/* Interrupteur « Affichage rapide » (éclair), à droite du thème */
+button.leger { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--trait); border-radius: 50%; background: var(--surface); color: var(--doux); cursor: pointer; }
+button.leger svg { width: 18px; height: 18px; }
+button.leger[aria-checked="true"] { border-color: var(--jaune); background: color-mix(in srgb, var(--jaune) 18%, var(--surface)); color: var(--jaune); }
+button.leger:hover { border-color: var(--accent); }
+/* Vraie vidéo du logiciel en haut de sa page ; le dessin la remplace en affichage rapide */
+.demo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 14px; background: var(--ecran); object-fit: cover; }
+.leger .demo { display: none; }
+html:not(.leger) .avec-demo .scene { display: none; }
+.fichier { margin-top: -6px; font-size: .9rem; }
