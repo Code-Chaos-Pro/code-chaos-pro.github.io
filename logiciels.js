@@ -38,13 +38,14 @@ if (location.pathname.endsWith('.html')) history.replaceState(null, '', location
 const page = location.pathname.split('/').pop();
 const traduite = ['', 'taskbarnest', 'contact', 'tickets', 'apropos', 'compte', 'favoris'].includes(page); // les autres n'existent qu'en français
 const adresse = (code, p) => (code === 'fr' ? '/' : `/${code}/`) + p;
-// À la racine : langue déjà choisie, sinon celle du navigateur, sinon l'anglais. Pas pour les robots (Google doit lire le français)
+// Langue déjà choisie, sinon celle du navigateur, sinon l'anglais. Pas pour les robots (Google doit lire le français)
 // ni depuis TaskbarNest (?logiciel=), qui ouvre déjà sa langue.
-if (racine.lang === 'fr' && traduite && !location.search.includes('logiciel=') && !/bot|crawl|spider/i.test(navigator.userAgent)) {
+// Sur toutes les pages traduites, même arrivé par Google sur la version japonaise : un choix fait avec le menu reste prioritaire.
+if (traduite && !location.search.includes('logiciel=') && !/bot|crawl|spider/i.test(navigator.userAgent)) {
   let voulue = null;
   try { voulue = localStorage.getItem('langue'); } catch { }
   voulue = LANGUES[voulue] ? voulue : navigator.languages.map(l => l.slice(0, 2)).find(l => LANGUES[l]) || 'en';
-  if (voulue !== 'fr') location.replace(adresse(voulue, page) + location.search + location.hash);
+  if (voulue !== racine.lang) location.replace(adresse(voulue, page) + location.search + location.hash);
 }
 function choixLangue() {
   const s = document.createElement('select');
