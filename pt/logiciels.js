@@ -1,11 +1,12 @@
 // Un bloc par logiciel. À mettre à jour à chaque publication (dates et heures UTC de GitHub ; vide = « Bientôt »).
-// taille : octets du setup ; virustotal : son empreinte SHA-256 (rapport sur virustotal.com, à refaire à chaque version).
+// github, tiktok : pages du logiciel ; taille : octets du setup ; virustotal : son empreinte SHA-256 (rapport sur virustotal.com, à refaire à chaque version).
 const LOGICIELS = [
   { id: 'taskbarnest', nom: 'TaskbarNest', page: 'taskbarnest', icone: '/images/taskbarnest.png',
     description: "Organize as suas aplicações em pastas, diretamente na barra de tarefas do Windows 11.",
-    version: '1.0.1', sortie: '2026-11-24T01:59:37Z', maj: '2026-11-24T19:09:18Z',
-    telechargement: 'https://github.com/Code-Chaos-Pro/TaskbarNest/releases/download/v1.0.1/TaskbarNest-Setup-v1.0.1.exe',
-    taille: 64981260, virustotal: '6ed6259ef9782cdccd1358b94080523371d9f2df4ec97e40c1fd105e18571995' },
+    version: '1.0.2', sortie: '2026-11-24T01:59:37Z', maj: '2026-11-29T23:13:43Z',
+    telechargement: 'https://github.com/Code-Chaos-Pro/TaskbarNest/releases/download/v1.0.2/TaskbarNest-Setup-v1.0.2.exe',
+    github: 'https://github.com/Code-Chaos-Pro/TaskbarNest', tiktok: 'https://www.tiktok.com/@code_chaos/video/7713645765540810006',
+    taille: 140157976, virustotal: '26c64f2ee627f402a4fa0afe5201c6104e5fe396147618888d2b798ec721195c' },
 ];
 // Sujets d'un ticket : la valeur (code) est enregistrée, le libellé est affiché dans la langue de la page.
 const SUJETS = {
