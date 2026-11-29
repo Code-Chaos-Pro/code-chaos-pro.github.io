@@ -283,3 +283,10 @@ button.leger:hover { border-color: var(--accent); }
 .leger .demo { display: none; }
 html:not(.leger) .avec-demo .scene { display: none; }
 .fichier { margin-top: -6px; font-size: .9rem; }
+
+/* Liens GitHub et TikTok : pied de page et page d'un logiciel */
+.reseaux { display: inline-flex; align-items: center; gap: 10px; }
+.reseau { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, .08); color: #e8ecf4; }
+.reseau:hover { background: rgba(255, 255, 255, .16); }
+.liens-logiciel { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 4px; }
+.reseau-logiciel { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }

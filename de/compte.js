@@ -49,8 +49,33 @@ const compter = (logiciel, type) => appel('/rest/v1/rpc/compter', { logiciel, ty
 async function compteurs() {
   try {
     const rep = await fetch(BASE + '/rest/v1/rpc/compteurs', { method: 'POST', headers: { apikey: CLE, 'Content-Type': 'application/json' }, body: '{}' });
-    return rep.ok ? Object.fromEntries((await rep.json()).map(c => [c.logiciel, c])) : null;
+    if (!rep.ok) return null;
+    const c = Object.fromEntries((await rep.json()).map(c => [c.logiciel, c]));
+    // Téléchargé sur GitHub sans passer par le site (GitHub moins ceux du site) : compté aussi comme une vue.
+    for (const [id, n] of Object.entries(await (telechargementsGitHub ??= lireGitHub()))) {
+      const s = { vues: 0, telechargements: 0, ...c[id] };
+      c[id] = { ...s, vues: s.vues + Math.max(0, n - s.telechargements), telechargements: n };
+    }
+    return c;
   } catch { return null; }
+}
+// Téléchargements comptés par GitHub (site, lien direct, plusieurs fois par la même personne) : setups moins les mises à jour
+// automatiques (seules à télécharger aussi le .sig). Lu une fois par page ; si GitHub ne répond pas, le compteur de la base reste.
+let telechargementsGitHub;
+async function lireGitHub() {
+  const n = {};
+  await Promise.all(LOGICIELS.map(async l => {
+    const depot = l.telechargement?.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\//)?.[1];
+    if (!depot) return;
+    try {
+      const rep = await fetch(`https://api.github.com/repos/${depot}/releases?per_page=100`);
+      if (!rep.ok) return;
+      const fichiers = (await rep.json()).flatMap(r => r.assets);
+      const total = fin => fichiers.filter(a => a.name.endsWith(fin)).reduce((s, a) => s + a.download_count, 0);
+      n[l.id] = Math.max(0, total('.exe') - total('.exe.sig'));
+    } catch { }
+  }));
+  return n;
 }
 
 function ecrire(ou, texte, secours) { // secours : l'adresse e-mail, pour toujours pouvoir écrire
