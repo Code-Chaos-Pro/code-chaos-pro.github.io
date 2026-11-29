@@ -7,8 +7,8 @@
 <meta name="description" content="Windows 11 görev çubuğunda uygulama klasörleri.">
 <link rel="canonical" href="https://codechaoslab.com/tr/taskbarnest">
 <link rel="icon" href="/images/taskbarnest.png">
-<link rel="stylesheet" href="/style.css?19">
-<script src="logiciels.js?15"></script>
+<link rel="stylesheet" href="/style.css?21">
+<script src="logiciels.js?17"></script>
 <script src="compte.js?6"></script>
 <script src="direct.js?1"></script>
 <script src="avis.js?3"></script>
@@ -22,12 +22,15 @@
 </header>
 <main class="cadre">
 <section class="haut">
+  <div class="avec-demo"><video class="demo" id="demo" muted loop playsinline preload="none" poster="/images/demo-taskbarnest.jpg" aria-label="Gerçek TaskbarNest: klasör oluşturma, uygulama ekleme, klasör açma."></video>
   <div class="scene" id="scene"><div class="menu"><b>Tasarım</b><div><i class="c1"></i><i class="c2 ouverte"></i><i class="c3"></i><i class="c4"></i><i class="c5"></i><i class="c6"></i></div></div><div class="barre"><span class="tuile c0"></span><span class="tuile c0"></span><button class="tuile dossier" id="dossier" type="button" aria-label="Örnek klasörü aç veya kapat"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></button><span class="tuile c0"></span><span class="tuile c0"></span></div></div>
+  </div>
   <div class="infos">
     <img src="/images/taskbarnest.png" alt="" width="72" height="72">
     <div class="titre" id="titre"><h1>TaskbarNest</h1></div>
     <p>Uygulamalarınızı doğrudan Windows 11 görev çubuğunda klasörlere yerleştirin.</p>
     <a class="bouton" id="telecharger" aria-disabled="true">Şu anda kullanılamıyor (bakım)</a>
+    <p class="doux fichier" id="fichier"></p>
     <dl class="fiche" id="fiche"></dl>
     <p class="doux">Ücretsiz. Windows 11, 64 bit. Hesap ve yönetici hakkı gerekmez.</p>
   </div>
@@ -126,10 +129,34 @@ function historique() { if (session) ecrireTable('historique?on_conflict=compte,
 historique();
 document.addEventListener('compte', historique);
 if (l.telechargement) { const b = document.getElementById('telecharger'); b.href = l.telechargement; b.textContent = "İndir"; b.removeAttribute('aria-disabled'); }
+// Taille du setup et analyse antivirus, juste sous le bouton.
+if (l.telechargement && l.taille) {
+  const p = document.getElementById('fichier'), a = document.createElement('a');
+  p.textContent = new Intl.NumberFormat(racine.lang, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 0 }).format(l.taille / 1048576);
+  if (l.virustotal) { a.href = `https://www.virustotal.com/gui/file/${l.virustotal}/detection`; a.rel = 'noopener'; a.textContent = "VirusTotal ile tarandı: hiçbir antivirüs işaretlemiyor"; p.append(' · ', a); }
+}
+// Téléphone ou tablette (souvent venus de TikTok) : le setup ne s'y ouvre pas. On propose d'envoyer le lien vers son PC.
+if (l.telechargement && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)))) {
+  const b = document.getElementById('telecharger'), lien = 'https://codechaoslab.com/taskbarnest', dit = document.createElement('p'), envoyer = document.createElement('button');
+  dit.className = 'doux'; dit.setAttribute('role', 'status'); dit.textContent = "TaskbarNest, Windows 11 bilgisayara kurulur. Bağlantıyı kendinize gönderip bilgisayarınızdan indirin.";
+  envoyer.type = 'button'; envoyer.className = 'bouton'; envoyer.textContent = "Bağlantıyı bilgisayarıma gönder";
+  envoyer.onclick = async () => {
+    try { if (navigator.share) return await navigator.share({ title: 'TaskbarNest', url: lien }); } catch (x) { if (x.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(lien); dit.textContent = "Bağlantı kopyalandı: bilgisayarda açmak için bir mesaja veya e-postaya yapıştırın."; }
+    catch { dit.textContent = `${"Bu adresi bilgisayarınızda açın:"} ${lien}`; }
+  };
+  b.className = 'lien'; b.textContent = "Yine de indir";
+  b.before(envoyer, dit);
+}
 sectionAvis(l.id);
 suivre('logiciel:' + l.id, false);
 const relireCompteurs = regrouper(montrerCompteurs, 800);
 document.addEventListener('direct', e => { if (e.detail.sujet === 'logiciel:' + l.id && e.detail.quoi !== 'avis') relireCompteurs(); });
+// Vidéo chargée seulement hors affichage rapide.
+const demo = document.getElementById('demo');
+function montrerDemo() { if (leger()) return demo.pause(); if (!demo.src) demo.src = '/images/demo-taskbarnest.mp4'; demo.play().catch(() => { }); }
+document.addEventListener('leger', montrerDemo);
+montrerDemo();
 // Démonstration : le dossier s'ouvre et se ferme comme dans la vraie barre.
 const scene = document.getElementById('scene'), dossier = document.getElementById('dossier');
 dossier.addEventListener('click', () => scene.classList.toggle('fermee'));

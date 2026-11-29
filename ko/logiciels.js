@@ -1,9 +1,11 @@
 // Un bloc par logiciel. À mettre à jour à chaque publication (dates et heures UTC de GitHub ; vide = « Bientôt »).
+// taille : octets du setup ; virustotal : son empreinte SHA-256 (rapport sur virustotal.com, à refaire à chaque version).
 const LOGICIELS = [
   { id: 'taskbarnest', nom: 'TaskbarNest', page: 'taskbarnest', icone: '/images/taskbarnest.png',
     description: "Windows 11 작업 표시줄에서 바로 앱을 폴더로 정리하세요.",
     version: '1.0.1', sortie: '2026-11-24T01:59:37Z', maj: '2026-11-24T19:09:18Z',
-    telechargement: 'https://github.com/Code-Chaos-Pro/TaskbarNest/releases/download/v1.0.1/TaskbarNest-Setup-v1.0.1.exe' },
+    telechargement: 'https://github.com/Code-Chaos-Pro/TaskbarNest/releases/download/v1.0.1/TaskbarNest-Setup-v1.0.1.exe',
+    taille: 64981260, virustotal: '6ed6259ef9782cdccd1358b94080523371d9f2df4ec97e40c1fd105e18571995' },
 ];
 // Sujets d'un ticket : la valeur (code) est enregistrée, le libellé est affiché dans la langue de la page.
 const SUJETS = {
@@ -19,6 +21,23 @@ const fiche = (l, n, plus = '') => `<dt>업데이트</dt><dd>${dateFr(l.maj)}</d
 const racine = document.documentElement, sombreWindows = matchMedia('(prefers-color-scheme: dark)');
 const sombre = () => racine.dataset.theme ? racine.dataset.theme === 'dark' : sombreWindows.matches;
 try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') racine.dataset.theme = t; } catch { }
+// Affichage rapide : pas de vidéo ni d'animation. Par défaut si l'économiseur de données est actif ou si Windows coupe les animations ;
+// l'interrupteur, lui, est gardé dans le navigateur.
+function leger() {
+  try { const v = localStorage.getItem('leger'); if (v) return v === 'oui'; } catch { }
+  return !!navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+racine.classList.toggle('leger', leger());
+function boutonLeger() {
+  const b = document.createElement('button');
+  b.className = 'leger'; b.type = 'button'; b.title = "빠른 보기: 동영상과 애니메이션 없음";
+  b.setAttribute('role', 'switch'); b.setAttribute('aria-label', "빠른 보기");
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z" fill="currentColor"/></svg>';
+  const montrer = () => b.setAttribute('aria-checked', leger());
+  b.onclick = () => { try { localStorage.setItem('leger', leger() ? 'non' : 'oui'); } catch { } racine.classList.toggle('leger', leger()); montrer(); document.dispatchEvent(new Event('leger')); };
+  montrer();
+  return b;
+}
 function boutonTheme() {
   const b = document.createElement('button');
   b.className = 'theme'; b.type = 'button';
@@ -60,7 +79,7 @@ function choixLangue() {
 function outils() {
   const d = document.createElement('div');
   d.className = 'outils';
-  d.append(choixLangue(), boutonDev(), boutonCompte(), boutonTheme(), boutonFavoris());
+  d.append(choixLangue(), boutonDev(), boutonCompte(), boutonTheme(), boutonLeger(), boutonFavoris());
   document.currentScript.replaceWith(d);
 }
 // Liste des logiciels avec tri et affichage : accueil et favoris. Rend la fonction qui la redessine.
