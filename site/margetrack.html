@@ -26,7 +26,7 @@
     <img src="/images/margetrack.png" alt="" width="72" height="72">
     <div class="titre" id="titre"><h1>MargeTrack</h1></div>
     <p>Suivez vos achats-reventes de A à Z : calculez le prix maximum à ne pas dépasser, notez vos frais et voyez vos gains sur un graphique.</p>
-    <a class="bouton" id="ouvrir" href="/web/margetrack/">Ouvrir le site</a>
+    <a class="bouton" id="ouvrir" aria-disabled="true">En construction</a>
     <dl class="fiche" id="fiche"></dl>
     <p class="doux">Gratuit. Sans compte. Vos données restent dans votre navigateur et ne sont envoyées nulle part.</p>
   </div>
@@ -60,7 +60,6 @@ montrerFiche();
 document.getElementById('titre').append(etoile(l.id));
 const montrerCompteurs = () => compteurs().then(c => montrerFiche(c && (c[l.id] || { vues: 0, telechargements: 0 })));
 if (!/bot|crawl|spider/i.test(navigator.userAgent)) compte.then(() => compter(l.id, 'vue')).then(montrerCompteurs);
-document.getElementById('ouvrir').addEventListener('click', () => { compter(l.id, 'telechargement'); });
 function historique() { if (session) ecrireTable('historique?on_conflict=compte,logiciel', { logiciel: l.id, vu: new Date().toISOString() }, ',resolution=merge-duplicates').catch(() => { }); }
 historique();
 document.addEventListener('compte', historique);

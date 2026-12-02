@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MargeTrack</title>
+<style id="garde">html{visibility:hidden}</style>
+<script>
+// Site en construction : seul le créateur l'ouvre. Pour tous les autres, la page 404 de l'hébergeur, comme une adresse qui n'existe pas.
+addEventListener('message', async e => {
+  if (e.origin !== location.origin) return;
+  if (e.data === 'ok') document.getElementById('garde')?.remove();
+  else if (e.data === 'non') {
+    const html = await fetch('/introuvable').then(r => r.text()).catch(() => '404');
+    document.open(); document.write(html); document.close();
+  }
+});
+</script>
+
 <style>
 :root{
   --bg:#f5f7fb; --card:#ffffff; --text:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -134,6 +147,7 @@ input:disabled,select:disabled{background:#f3f4f6;color:var(--muted);cursor:not-
 </style>
 </head>
 <body>
+<iframe src="/web/garde.html" hidden title=""></iframe>
 <div class="app">
 
   <aside class="side">
