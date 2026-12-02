@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MargeTrack</title>
+<style>
+:root{
+  --bg:#f5f7fb; --card:#ffffff; --text:#111827; --muted:#6b7280; --line:#e5e7eb;
+  --primary:#4f46e5; --primary-soft:#eef2ff;
+  --good:#16a34a; --good-soft:#dcfce7;
+  --mid:#d97706; --mid-soft:#fef3c7;
+  --bad:#dc2626; --bad-soft:#fee2e2;
+  --todo:#6b7280; --todo-soft:#f3f4f6;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.45}
+.app{display:flex;height:100vh}
+
+/* ---------- Barre latérale ---------- */
+.side{width:300px;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:22px 20px 12px;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+.side-actions{padding:6px 16px 14px;display:flex;flex-direction:column;gap:8px}
+.list{flex:1;overflow:auto;padding:4px 10px}
+.deal{padding:12px;border-radius:12px;cursor:pointer;margin-bottom:4px;display:flex;flex-direction:column;gap:4px}
+.deal:hover{background:var(--bg)}
+.deal.active{background:var(--primary-soft)}
+.deal-name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deal-meta{font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.settings{border-top:1px solid var(--line);padding:12px 16px}
+.settings summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}
+.settings .grid-s{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.settings label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.settings input{font-size:13px}
+
+/* ---------- Boutons & champs ---------- */
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px;border-radius:10px;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.btn-primary:hover{background:#4338ca}
+.btn-ghost{border:none;background:none;color:var(--muted);padding:6px 8px}
+.btn-ghost:hover{color:var(--bad);background:none}
+.btn-danger{color:var(--bad)}
+input,select{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text);width:100%;outline:none}
+input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+input.ro{background:#f3f4f6;color:var(--muted);cursor:not-allowed}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:500}
+.lbl{display:flex;align-items:center;gap:6px}
+.info{width:18px;height:18px;border-radius:50%;border:1px solid #c7cbd4;background:#fff;color:var(--muted);font:600 11px/1 system-ui;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.info:hover{border-color:var(--primary);color:var(--primary)}
+.tip{position:fixed;z-index:30;max-width:300px;background:#111827;color:#fff;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.25);display:none}
+
+/* ---------- Zone principale ---------- */
+.main{flex:1;overflow:auto;padding:28px 32px 60px}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.head h1{margin:0;font-size:24px;letter-spacing:-.01em}
+.head .sub{color:var(--muted);font-size:14px;margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06)}
+.card.full{grid-column:1 / -1}
+.card h2{margin:0 0 14px;font-size:16px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.fields .span2{grid-column:1 / -1}
+.hint{font-size:12.5px;color:var(--muted);margin-top:10px}
+
+/* ---------- Pièces ---------- */
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ac{position:relative}
+.sugg{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.12);z-index:10;max-height:260px;overflow:auto}
+.sugg-item{padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.sugg-item:hover{background:var(--primary-soft)}
+.sugg-item .cat{color:var(--muted);font-size:12px;white-space:nowrap;align-self:center}
+.parts-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+/* ---------- Résultat ---------- */
+.verdict{border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.verdict .vlabel{font-size:22px;font-weight:700}
+.verdict .vsub{margin-top:4px;font-size:14.5px}
+.verdict.good{background:var(--good-soft);color:#14532d}
+.verdict.mid{background:var(--mid-soft);color:#78350f}
+.verdict.bad{background:var(--bad-soft);color:#7f1d1d}
+.verdict.todo{background:var(--todo-soft);color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--bg);border-radius:12px;padding:12px 14px}
+.stat .k{font-size:12px;color:var(--muted);font-weight:500}
+.stat .v{font-size:19px;font-weight:700;margin-top:4px}
+.stat .n{font-size:12px;color:var(--muted);margin-top:2px}
+.stat.ro-stat .v{color:var(--muted)}
+.pos{color:var(--good)}
+.neg{color:var(--bad)}
+.scen{margin-top:18px}
+.scen th,.scen td{text-align:right}
+.scen th:first-child,.scen td:first-child{text-align:left}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.good{background:var(--good-soft);color:#14532d}
+.pill.mid{background:var(--mid-soft);color:#78350f}
+.pill.bad{background:var(--bad-soft);color:#7f1d1d}
+.pill.todo{background:var(--todo-soft);color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:60px 20px}
+.empty h2{color:var(--text);margin:0 0 8px}
+.foot{margin-top:24px;display:flex;justify-content:flex-end}
+.tabs{display:flex;gap:6px;padding:0 16px 12px}
+.tab{flex:1;font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--muted);padding:8px 6px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.tab span{font-size:12px;font-weight:500}
+.tab:hover:not(.on){background:var(--bg)}
+.tab.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.chart-wrap{overflow-x:auto}
+.chart-wrap svg{width:100%;height:auto;min-width:520px;display:block}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+#chartBtn.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:600}
+.head-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lockpill{background:var(--todo-soft);color:var(--muted);font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px}
+input:disabled,select:disabled{background:#f3f4f6;color:var(--muted);cursor:not-allowed}
+.modal{display:none;position:fixed;inset:0;background:rgba(17,24,39,.45);z-index:50;align-items:center;justify-content:center;padding:20px}
+.modal .box{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:420px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal h3{margin:0 0 8px;font-size:17px}
+.modal p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.modal .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}
+.modal .row{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+
+
+@media (max-width:1000px){
+  .app{flex-direction:column;height:auto}
+  .side{width:100%;max-height:none}
+  .grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="side">
+    <div class="brand">Achat-revente<small>Calculateur de rentabilité</small></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="side-actions">
+      <button class="btn btn-primary" id="newDeal">+ Nouvelle offre</button>
+      <button class="btn" id="chartBtn">Graphique des gains</button>
+      <button class="btn" id="csv">Exporter en CSV</button>
+    </div>
+    <div class="list" id="list"></div>
+    <details class="settings" id="settingsBox">
+      <summary>Réglages du marché</summary>
+      <div class="grid-s" id="settingsGrid"></div>
+      <div class="hint">Ces valeurs servent de référence pour tous les calculs. Chaque offre peut aussi avoir sa propre revente de référence.</div>
+    </details>
+  </aside>
+
+  <main class="main" id="main"></main>
+</div>
+<div class="tip" id="tip"></div>
+<div class="modal" id="modal"></div>
+
+<script>
+/* ================= Données ================= */
+const DEALS_KEY = 'margetrack-deals';
+const SET_KEY = 'margetrack-settings';
+const CAT_KEY = 'margetrack-catalogue';
+
+const PLATFORMS = ['Vinted', 'Leboncoin', 'eBay', 'Autre'];
+const STAGES = { achat: 'Achat', encours: 'En cours', vente: 'Vente' };
+const STOCKS = ['Inconnu', '64 Go', '128 Go', '256 Go', '512 Go'];
+
+const DEFAULT_SET = { ref: 100, low: 80, high: 120, marge: 30, frais: 0 };
+const DEFAULT_CATS = [
+  'Écran', 'Batterie', 'Nappe', 'Coque / vitre arrière', 'Carte mère',
+  'Carte graphique', 'Processeur', 'Mémoire RAM', 'Stockage (SSD/HDD)', 'Alimentation',
+  'Boîtier', 'Refroidissement', 'Clavier', 'Ventilateur', 'Carte WiFi / réseau', 'Autre'
+];
+const SEED = [
+  { name: 'Kit écran LCD + vitre tactile', category: 'Écran' },
+  { name: 'Vitre arrière + plaque métallique', category: 'Coque / vitre arrière' },
+  { name: 'Batterie de remplacement', category: 'Batterie' },
+  { name: 'NVIDIA GeForce RTX 3060', category: 'Carte graphique' },
+  { name: 'NVIDIA GeForce RTX 4060', category: 'Carte graphique' },
+  { name: 'AMD Radeon RX 6600', category: 'Carte graphique' },
+  { name: 'Intel Core i5-12400F', category: 'Processeur' },
+  { name: 'AMD Ryzen 5 5600', category: 'Processeur' },
+  { name: 'Corsair Vengeance 16 Go DDR4', category: 'Mémoire RAM' },
+  { name: 'Crucial MX500 500 Go', category: 'Stockage (SSD/HDD)' },
+  { name: 'Samsung SSD 970 EVO Plus 1 To', category: 'Stockage (SSD/HDD)' },
+  { name: 'Corsair RM650', category: 'Alimentation' },
+  { name: 'Noctua NH-U12S', category: 'Refroidissement' },
+  { name: 'Clavier PC portable', category: 'Clavier' },
+  { name: 'Nappe écran LCD', category: 'Nappe' }
+];
+const TIPS = {
+  name: "Le nom de l'article, par exemple « iPhone 15 noir, vitre cassée ».",
+  platform: "Le site où tu as trouvé l'annonce.",
+  stock: "La capacité de stockage. Elle change beaucoup le prix de revente. Vérifie-la dans Réglages > Général > Informations.",
+  condition: "Ce qui doit être vrai pour que l'offre tienne, par exemple « iCloud retiré par le vendeur ».",
+  V: "Le prix affiché sur l'annonce, avant négociation.",
+  P: "Le prix que tu proposes ou que tu as payé.",
+  port: "Frais de transport payés à l'achat, s'il y en a.",
+  finalSale: "Le prix auquel tu as réellement vendu. Il est demandé quand tu marques l'article comme vendu.",
+  ref: "Le prix de revente que tu attends après réparation. Par défaut, la référence des réglages. Remplace-le par ton prix observé sur Vinted.",
+  feePct: "Le pourcentage prélevé par la plateforme sur la vente. 0 % si elle ne prélève rien.",
+  targetPct: "Le bénéfice que tu veux faire, en pourcentage du coût total.",
+  sale: "Prix de vente qui atteint exactement ta marge visée. Il se calcule seul."
+};
+
+const $ = id => document.getElementById(id);
+const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+const hasNum = v => v !== undefined && v !== null && String(v).trim() !== '' && !isNaN(parseFloat(String(v).replace(',', '.')));
+const eur = n => isFinite(n) ? n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '—';
+const pct = n => isFinite(n) ? (n * 100).toFixed(0) + ' %' : '—';
+const fr = n => n.toFixed(2).replace('.', ',');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
+
+let deals = load(DEALS_KEY, null);
+let settings = { ...DEFAULT_SET, ...load(SET_KEY, {}) };
+let catalogue = load(CAT_KEY, null);
+if (!catalogue || !Array.isArray(catalogue.categories)) catalogue = { categories: [...DEFAULT_CATS], custom: [] };
+if (!deals) {
+  // Exemple de départ (chiffres inventés). Supprime-le quand tu veux.
+  deals = [
+    { id: 'ex1', name: 'Exemple : console à réparer', platform: 'Autre', date: new Date().toISOString().slice(0, 10), stage: 'achat', stock: 'Inconnu', condition: 'Chiffres d\'exemple, à remplacer par les vôtres', V: '60', P: '50', port: '5', finalSale: '', ref: '100', feePct: '0', targetPct: '30', parts: [{ name: 'Pièce de remplacement', category: 'Autre', price: '10' }] }
+  ];
+}
+deals.forEach(d => {
+  if (!d.parts) d.parts = [];
+  if (!d.stage) d.stage = d.statut === 'Vendu' ? 'vente' : d.statut === 'Acheté' ? 'encours' : 'achat';
+  if (d.stage === 'vente' && !hasNum(d.finalSale)) d.stage = 'encours';
+});
+let tab = 'achat';
+let chartOn = false;
+const visible = () => deals.filter(d => d.stage === tab);
+const isLocked = d => d.stage === 'vente';
+let selected = visible().length ? visible()[0].id : null;
+
+function saveDeals() { localStorage.setItem(DEALS_KEY, JSON.stringify(deals)); }
+function saveSettings() { localStorage.setItem(SET_KEY, JSON.stringify(settings)); }
+function saveCat() { localStorage.setItem(CAT_KEY, JSON.stringify(catalogue)); }
+function current() { return deals.find(d => d.id === selected) || null; }
+
+/* ================= Calculs ================= */
+function calc(d) {
+  const fee = num(d.feePct) / 100;
+  const tgt = num(d.targetPct) / 100;
+  const parts = d.parts.reduce((a, p) => a + num(p.price), 0);
+  const offer = hasNum(d.P);
+  const cost = num(d.P) + num(d.port) + parts;
+  const revenue = d.stage === 'vente' && hasNum(d.finalSale) ? num(d.finalSale) : num(d.ref);
+  const net = revenue * (1 - fee);
+  const profit = net - cost;
+  const margin = cost > 0 ? profit / cost : NaN;
+  const maxOffer = net / (1 + tgt) - parts - num(d.port);
+  const suggested = cost > 0 && fee < 1 ? cost * (1 + tgt) / (1 - fee) : NaN;
+  const scen = [
+    { label: 'Bas', rev: num(settings.low) },
+    { label: 'Référence de cette offre', rev: num(d.ref) },
+    { label: 'Haut', rev: num(settings.high) }
+  ].map(s => {
+    const p = s.rev * (1 - fee) - cost;
+    return { ...s, profit: p, margin: cost > 0 ? p / cost : NaN };
+  });
+
+  let verdict, cls, sentence;
+  if (!offer || !revenue) {
+    verdict = 'À compléter'; cls = 'todo';
+    sentence = 'Renseigne ta proposition et le prix de revente pour voir le résultat.';
+  } else if (profit <= 0) {
+    verdict = 'Perte'; cls = 'bad';
+    sentence = `À ${eur(num(d.P))}, tu perds ${eur(-profit)} avec ce prix de revente.`;
+  } else if (margin >= tgt) {
+    verdict = 'Rentable'; cls = 'good';
+    sentence = `Avec ${eur(revenue)} de revente, il te reste ${eur(profit)} (marge ${pct(margin)}), au-dessus de ta marge visée.`;
+  } else {
+    verdict = 'Faible'; cls = 'mid';
+    sentence = `Il te reste ${eur(profit)}, mais une marge de ${pct(margin)} reste sous ta marge visée de ${num(d.targetPct)} %.`;
+  }
+  return { fee, tgt, parts, offer, cost, revenue, profit, margin, maxOffer, suggested, scen, verdict, cls, sentence };
+}
+
+/* ================= Liste ================= */
+function renderTabs() {
+  $('tabs').innerHTML = Object.entries(STAGES).map(([k, l]) =>
+    `<button class="tab ${k === tab && !chartOn ? 'on' : ''}" data-tab="${k}">${l}<span>${deals.filter(d => d.stage === k).length}</span></button>`).join('');
+}
+
+function renderList() {
+  renderTabs();
+  const el = $('list');
+  const vis = visible();
+  if (!vis.length) {
+    const msg = {
+      achat: 'Aucune offre en négociation.<br>Crée-en une avec « + Nouvelle offre ».',
+      encours: 'Rien en cours.<br>Valide un achat pour le voir ici.',
+      vente: 'Aucune vente terminée.'
+    }[tab];
+    el.innerHTML = `<div class="empty" style="padding:30px 10px">${msg}</div>`;
+    return;
+  }
+  el.innerHTML = vis.map(d => {
+    const c = calc(d);
+    const right = d.stage === 'vente'
+      ? `<span class="${c.profit >= 0 ? 'pos' : 'neg'}" style="font-weight:600">${eur(c.profit)}</span>`
+      : `<span class="pill ${c.cls}">${c.verdict}</span>`;
+    return `<div class="deal ${d.id === selected ? 'active' : ''}" data-id="${d.id}">
+      <div class="deal-name">${esc(d.name) || 'Sans nom'}</div>
+      <div class="deal-meta">
+        <span>${esc(d.platform)} · ${esc(d.stock)}</span>
+        ${right}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ================= Graphique ================= */
+function renderChart() {
+  const main = $('main');
+  const sold = deals.filter(d => d.stage === 'vente')
+    .sort((a, b) => String(a.dateVente || a.date).localeCompare(String(b.dateVente || b.date)));
+  const bought = deals.filter(d => d.stage !== 'achat');
+  const spent = bought.reduce((a, d) => a + calc(d).cost, 0);
+  const resold = sold.reduce((a, d) => a + num(d.finalSale), 0);
+  const net = sold.reduce((a, d) => a + calc(d).profit, 0);
+  const stuck = deals.filter(d => d.stage === 'encours').reduce((a, d) => a + calc(d).cost, 0);
+  const cls = x => x >= 0 ? 'pos' : 'neg';
+
+  const tiles = `<div class="stats" style="margin-bottom:18px">
+    <div class="stat"><div class="k">Total dépensé</div><div class="v">${eur(spent)}</div><div class="n">achats validés + pièces + port</div></div>
+    <div class="stat"><div class="k">Total revendu</div><div class="v">${eur(resold)}</div><div class="n">${sold.length} vente${sold.length > 1 ? 's' : ''} terminée${sold.length > 1 ? 's' : ''}</div></div>
+    <div class="stat"><div class="k">${net >= 0 ? 'Bénéfice' : 'Perte'} réalisé${net >= 0 ? '' : 'e'}</div><div class="v ${cls(net)}">${eur(net)}</div><div class="n">ventes terminées, après frais</div></div>
+    <div class="stat"><div class="k">Argent immobilisé</div><div class="v">${eur(stuck)}</div><div class="n">articles encore en cours</div></div>
+  </div>`;
+
+  let body;
+  if (!sold.length) {
+    body = `<div class="empty" style="padding:40px 10px"><h2>Pas encore de vente</h2><p>Le graphique apparaît dès que tu marques un article comme vendu. Chaque vente ajoute un point.</p></div>`;
+  } else {
+    const cums = [0]; sold.forEach(d => cums.push(cums[cums.length - 1] + calc(d).profit));
+    const W = 860, H = 340, L = 70, R = 24, T = 20, B = 46;
+    const n = sold.length;
+    let lo = Math.min(...cums), hi = Math.max(...cums);
+    if (hi === lo) { hi += 1; lo -= 1; }
+    const raw = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const stepY = [1, 2, 5, 10].map(m => m * mag).find(v => v >= raw);
+    lo = Math.floor(lo / stepY) * stepY; hi = Math.ceil(hi / stepY) * stepY;
+    if (hi === lo) hi += stepY;
+    const X = i => L + i * (W - L - R) / n;
+    const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    const grid = []; for (let v = lo; v <= hi + stepY / 2; v += stepY) grid.push(v);
+    const step = Math.ceil(n / 10);
+    const good = '#16a34a', bad = '#dc2626';
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution du bénéfice cumulé">`;
+    grid.forEach(v => { svg += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e5e7eb"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="#6b7280">${Math.round(v)} €</text>`; });
+    svg += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#374151" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+    svg += `<text x="${W - R}" y="${Y(0) - 7}" text-anchor="end" font-size="12" font-weight="600" fill="#374151">Départ : 0 €</text>`;
+    for (let i = 1; i <= n; i++) {
+      const up = cums[i] >= cums[i - 1];
+      svg += `<line x1="${X(i - 1)}" y1="${Y(cums[i - 1])}" x2="${X(i)}" y2="${Y(cums[i])}" stroke="${up ? good : bad}" stroke-width="3.5" stroke-linecap="round"/>`;
+    }
+    svg += `<circle cx="${X(0)}" cy="${Y(0)}" r="5" fill="#fff" stroke="#374151" stroke-width="2"><title>Départ : 0 €</title></circle>`;
+    sold.forEach((d, k) => {
+      const i = k + 1, p = calc(d).profit, up = cums[i] >= cums[i - 1];
+      const dt = d.dateVente || d.date;
+      svg += `<circle cx="${X(i)}" cy="${Y(cums[i])}" r="6" fill="${up ? good : bad}" stroke="#fff" stroke-width="2"><title>${esc(d.name || 'Sans nom')} · ${dt ? new Date(dt).toLocaleDateString('fr-FR') : ''}\n${p >= 0 ? 'Gain' : 'Perte'} : ${eur(p)} · Total : ${eur(cums[i])}</title></circle>`;
+      if (i % step === 0 || i === n) svg += `<text x="${X(i)}" y="${H - 18}" text-anchor="middle" font-size="12" fill="#6b7280">${dt ? new Date(dt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : i}</text>`;
+    });
+    svg += `</svg>`;
+    body = `<div class="chart-wrap">${svg}</div>
+      <div class="legend"><span><i style="background:${good}"></i>La courbe monte : vente gagnante</span><span><i style="background:${bad}"></i>La courbe descend : vente perdante</span><span><i style="background:#fff;border:2px solid #374151"></i>Ligne pointillée : point de départ (0 €)</span></div>
+      <table style="margin-top:18px"><thead><tr><th>Vente</th><th>Date</th><th style="text-align:right">Gain / perte</th><th style="text-align:right">Total cumulé</th></tr></thead><tbody>
+      ${sold.map((d, k) => { const p = calc(d).profit; const dt = d.dateVente || d.date; return `<tr><td>${esc(d.name || 'Sans nom')}</td><td>${dt ? new Date(dt).toLocaleDateString('fr-FR') : ''}</td><td class="${cls(p)}" style="text-align:right">${eur(p)}</td><td class="${cls(cums[k + 1])}" style="text-align:right">${eur(cums[k + 1])}</td></tr>`; }).join('')}
+      </tbody></table>`;
+  }
+  main.innerHTML = `<div class="head"><div><h1>Graphique des gains</h1><div class="sub">Bénéfice cumulé, vente après vente</div></div></div>${tiles}<section class="card">${body}</section>`;
+}
+
+/* ================= Réglages ================= */
+function renderSettings() {
+  const items = [
+    ['ref', 'Référence médiane (€)'], ['low', 'Référence basse (€)'],
+    ['high', 'Référence haute (€)'], ['marge', 'Marge visée (%)'], ['frais', 'Frais plateforme (%)']
+  ];
+  $('settingsGrid').innerHTML = items.map(([k, l]) =>
+    `<label>${l}<input data-s="${k}" value="${esc(settings[k])}" inputmode="decimal"></label>`).join('');
+}
+
+/* ================= Zone principale ================= */
+function fieldHtml(d, label, f, type = 'text', opts = {}) {
+  const tip = TIPS[f] ? `<button type="button" class="info" data-key="${f}" data-tip="${esc(TIPS[f])}">i</button>` : '';
+  const ro = opts.ro ? 'readonly class="ro"' : '';
+  const dis = isLocked(d) ? 'disabled' : '';
+  const span = opts.span2 ? 'span2' : '';
+  const inner = opts.select
+    ? `<select data-f="${f}" ${dis}>${opts.select.map(o => `<option ${o === d[f] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+    : `<input type="${type}" data-f="${f}" value="${esc(opts.value ?? d[f])}" ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} ${ro} ${dis} ${opts.placeholder ? `placeholder="${esc(opts.placeholder)}"` : ''}>`;
+  return `<div class="field ${span}"><div class="lbl"><span>${label}</span>${tip}</div>${inner}</div>`;
+}
+
+function renderMain() {
+  const main = $('main');
+  $('chartBtn').classList.toggle('on', chartOn);
+  if (chartOn) { renderChart(); return; }
+  const d = current();
+  if (!d || d.stage !== tab) {
+    const E = {
+      achat: ['Aucune offre en négociation', "Crée une offre, saisis le prix affiché et ta proposition, puis ajoute les pièces. Quand tu as payé, clique sur « Valider l'achat »."],
+      encours: ['Rien en cours', "Les articles dont l'achat est validé apparaissent ici, le temps de les réparer et de les revendre."],
+      vente: ['Aucune vente terminée', "Quand tu marques un article comme vendu, sa fiche arrive ici et n'est plus modifiable."]
+    }[tab];
+    main.innerHTML = `<div class="empty"><h2>${E[0]}</h2><p>${E[1]}</p>${tab === 'achat' ? '<p><button class="btn btn-primary" id="emptyNew">+ Nouvelle offre</button></p>' : ''}</div>`;
+    return;
+  }
+  const st = d.stage;
+  const lock = isLocked(d);
+  const actions = st === 'achat'
+    ? `<button class="btn btn-primary" data-act="validate">Valider l'achat →</button>`
+    : st === 'encours'
+      ? `<button class="btn" data-act="back">← Revenir en achat</button><button class="btn btn-primary" data-act="sell">Marquer comme vendu →</button>`
+      : `<span class="lockpill">Vente terminée · non modifiable</span>`;
+  const soldOn = st === 'vente' && d.dateVente ? ` · vendu le ${new Date(d.dateVente).toLocaleDateString('fr-FR')}` : '';
+  main.innerHTML = `
+    <div class="head">
+      <div>
+        <h1 id="title">${esc(d.name) || 'Nouvelle offre'}</h1>
+        <div class="sub">${esc(d.platform)} · ${STAGES[st]} · ${esc(d.stock)}${soldOn}</div>
+      </div>
+      <div class="head-actions"><span class="pill todo" id="badge"></span>${actions}</div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>${st === 'achat' ? "1. L'offre" : "1. L'article"}</h2>
+        <div class="fields">
+          ${fieldHtml(d, "Nom de l'article", 'name', 'text', { span2: true })}
+          ${fieldHtml(d, 'Plateforme', 'platform', 'text', { select: PLATFORMS })}
+          ${fieldHtml(d, 'Stockage', 'stock', 'text', { select: STOCKS })}
+          ${fieldHtml(d, 'Date', 'date', 'date')}
+          ${fieldHtml(d, 'Condition à respecter', 'condition', 'text', { span2: true, placeholder: lock ? '' : 'Facultatif' })}
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Les prix</h2>
+        <div class="fields">
+          ${fieldHtml(d, 'Prix affiché (€)', 'V', 'text', { inputmode: 'decimal' })}
+          ${fieldHtml(d, st === 'achat' ? 'Ma proposition (€)' : 'Prix payé (€)', 'P', 'text', { inputmode: 'decimal' })}
+          ${fieldHtml(d, "Frais de port (€)", 'port', 'text', { inputmode: 'decimal' })}
+          ${st === 'achat' ? '' : fieldHtml(d, 'Prix de vente réel (€)', 'finalSale', 'text', { inputmode: 'decimal' })}
+        </div>
+      </section>
+
+      <section class="card full">
+        <h2>3. Les pièces ${st === 'achat' ? 'à acheter' : 'achetées'}</h2>
+        <table>
+          <thead><tr><th style="width:44%">Pièce</th><th style="width:24%">Catégorie</th><th style="width:20%">Prix payé (€)</th><th style="width:12%"></th></tr></thead>
+          <tbody>
+            ${d.parts.map((p, i) => `
+              <tr>
+                <td><div class="ac">
+                  <input data-p="${i}" data-pf="name" value="${esc(p.name)}" autocomplete="off" placeholder="Tape une pièce…" ${lock ? 'disabled' : ''}>
+                  <div class="sugg"></div>
+                </div></td>
+                <td><select data-p="${i}" data-pf="category" ${lock ? 'disabled' : ''}>
+                  <option value="">— choisir —</option>
+                  ${catalogue.categories.map(c => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                </select></td>
+                <td><input data-p="${i}" data-pf="price" value="${esc(p.price)}" inputmode="decimal" ${lock ? 'disabled' : ''}></td>
+                <td>${lock ? '' : `<button class="btn btn-ghost" data-act="delPart" data-p="${i}" title="Supprimer">✕</button>`}</td>
+              </tr>`).join('') || '<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:18px">Aucune pièce</td></tr>'}
+          </tbody>
+        </table>
+        ${lock ? '' : `
+        <div class="parts-actions">
+          <button class="btn" data-act="addPart">+ Pièce achetée</button>
+          <button class="btn" data-act="addCat">+ Ajouter une catégorie</button>
+        </div>
+        <div class="hint">Tape le nom d'une pièce : les pièces déjà connues apparaissent, avec leur catégorie.</div>`}
+      </section>
+
+      <section class="card full">
+        <h2>4. ${st === 'achat' ? 'Revente visée et marge' : st === 'encours' ? 'Revente et marge' : 'Revente'}</h2>
+        <div class="fields">
+          ${fieldHtml(d, st === 'achat' ? 'Revente visée (€)' : 'Revente de référence (€)', 'ref', 'text', { inputmode: 'decimal' })}
+          ${fieldHtml(d, 'Frais de plateforme (%)', 'feePct', 'text', { inputmode: 'decimal' })}
+          ${fieldHtml(d, 'Marge visée (%)', 'targetPct', 'text', { inputmode: 'decimal' })}
+        </div>
+      </section>
+
+      ${st === 'achat' ? `
+      <section class="card full" id="nego">
+        <h2>5. Négociation</h2>
+        <div class="fields">
+          <div class="field">
+            <div class="lbl"><span>Plafond à ne pas dépasser (€)</span></div>
+            <input data-f="ceiling" value="${esc(d.ceiling ?? '')}" inputmode="decimal" placeholder="Vide = calculé automatiquement">
+          </div>
+          <div class="field">
+            <div class="lbl"><span>Prix proposé par le vendeur (€)</span></div>
+            <div style="display:flex;gap:8px">
+              <input id="sellerInput" inputmode="decimal" placeholder="ex. 180">
+              <button class="btn btn-primary" data-act="analyse">Analyser</button>
+            </div>
+          </div>
+        </div>
+        <div id="negoOut" style="margin-top:16px"></div>
+      </section>` : ''}
+
+      <section class="card full" id="resultCard">
+        <h2>${st === 'achat' ? '6. Résultat' : '5. Résultat'}</h2>
+        <div id="result"></div>
+      </section>
+    </div>
+
+    ${lock ? '' : `<div class="foot">
+      <button class="btn btn-ghost btn-danger" data-act="del">Supprimer cette fiche</button>
+    </div>`}`;
+  updateResult();
+}
+
+function updateResult() {
+  const d = current();
+  if (!d) return;
+  const c = calc(d);
+  renderNego(d, c);
+  const badge = $('badge');
+  if (badge) { badge.className = `pill ${c.cls}`; badge.textContent = c.verdict; }
+
+  const st = d.stage;
+  const sign = x => isFinite(x) ? (x >= 0 ? 'pos' : 'neg') : '';
+  const diff = c.offer && isFinite(c.maxOffer) ? c.maxOffer - num(d.P) : NaN;
+  const diffText = !isFinite(diff) ? '' :
+    diff >= 0 ? `${eur(diff)} sous le maximum : bonne marge`
+              : `${eur(-diff)} au-dessus du maximum`;
+  const revLabel = st === 'vente' ? 'prix réel' : 'référence';
+
+  const r = $('result');
+  if (!r) return;
+  const tiles = [
+    `<div class="stat"><div class="k">Coût total</div><div class="v">${eur(c.cost)}</div><div class="n">${st === 'achat' ? 'proposition' : 'prix payé'} + port + pièces</div></div>`,
+    `<div class="stat"><div class="k">${st === 'vente' ? 'Prix de vente' : st === 'achat' ? 'Revente visée' : 'Revente retenue'}</div><div class="v">${eur(c.revenue)}</div><div class="n">${revLabel}</div></div>`,
+    `<div class="stat"><div class="k">${st === 'vente' ? 'Bénéfice réel' : 'Bénéfice'}</div><div class="v ${sign(c.profit)}">${c.offer ? eur(c.profit) : '—'}</div><div class="n">après frais</div></div>`,
+    `<div class="stat"><div class="k">Marge</div><div class="v ${sign(c.margin)}">${pct(c.margin)}</div><div class="n">visée : ${num(d.targetPct)} %</div></div>`,
+    st === 'achat' ? `<div class="stat"><div class="k">Prix max à proposer</div><div class="v">${eur(c.maxOffer)}</div><div class="n">${diffText}</div></div>` : '',
+    `<div class="stat"><div class="k">${st === 'achat' ? 'Ma proposition' : 'Prix payé'}</div><div class="v">${c.offer ? eur(num(d.P)) : '—'}</div><div class="n">${c.offer ? '' : 'à renseigner'}</div></div>`,
+    st === 'encours' ? `<div class="stat ro-stat"><div class="k">Prix de vente conseillé</div><div class="v">${eur(c.suggested)}</div><div class="n">pour atteindre la marge visée</div></div>` : ''
+  ].filter(Boolean).join('');
+
+  r.innerHTML = `
+    <div class="verdict ${c.cls}">
+      <div class="vlabel">${c.verdict}</div>
+      <div class="vsub">${c.sentence}</div>
+    </div>
+    <div class="stats">${tiles}</div>
+    ${st !== 'achat' ? '' : `
+    <div class="scen">
+      <h2 style="font-size:15px;margin:22px 0 10px">Selon le prix de revente</h2>
+      <table class="scen">
+        <thead><tr><th>Scénario</th><th>Revente</th><th>Bénéfice</th><th>Marge</th></tr></thead>
+        <tbody>
+          ${c.scen.map(s => `<tr>
+            <td>${s.label}</td>
+            <td>${eur(s.rev)}</td>
+            <td class="${sign(s.profit)}">${c.offer ? eur(s.profit) : '—'}</td>
+            <td class="${sign(s.margin)}">${c.offer ? pct(s.margin) : '—'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="hint">Frais de plateforme déduits. Les repères bas et haut se modifient dans les réglages du marché.</div>
+    </div>`}`;
+}
+
+/* ----- Négociation ----- */
+function plafondOf(d, c) { return hasNum(d.ceiling) ? num(d.ceiling) : c.maxOffer; }
+
+function decide(d, x, c) {
+  const plafond = plafondOf(d, c);
+  if (!isFinite(plafond) || plafond <= 0) return { kind: 'todo', text: 'Renseigne la revente de référence' };
+  if (x <= plafond) return { kind: 'ok', text: `Accepter ${eur(x)}` };
+  const counters = (d.offers || []).filter(o => o.kind === 'counter').length;
+  if (counters < 1) return { kind: 'counter', text: `Contre-proposer ${eur(plafond)}` };
+  return { kind: 'pass', text: 'Passer' };
+}
+
+function renderNego(d, c) {
+  const out = $('negoOut');
+  if (!out) return;
+  const plafond = plafondOf(d, c);
+  const ask = num(d.V);
+  const opening = isFinite(plafond) && plafond > 0 ? Math.floor(plafond / 5) * 5 - 5 : NaN;
+
+  let worth;
+  if (!isFinite(plafond) || plafond <= 0) worth = { cls: 'todo', text: 'À compléter : renseigne la revente de référence.' };
+  else if (ask > 0 && plafond >= ask) worth = { cls: 'good', text: 'Oui, même au prix affiché.' };
+  else if (ask > 0) worth = { cls: 'mid', text: `Oui, seulement si le vendeur descend à ${eur(plafond)} ou moins.` };
+  else worth = { cls: 'good', text: 'Oui, dans la limite calculée.' };
+
+  const offers = d.offers || [];
+  const last = offers[offers.length - 1];
+  out.innerHTML = `
+    <div class="verdict ${worth.cls}" style="margin-bottom:12px">
+      <div class="vlabel" style="font-size:18px">Vaut le coup ?</div>
+      <div class="vsub">${worth.text}</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">Offre d'ouverture</div><div class="v">${eur(opening)}</div><div class="n">conseillée</div></div>
+      <div class="stat"><div class="k">Plafond</div><div class="v">${eur(plafond)}</div><div class="n">${hasNum(d.ceiling) ? 'fixé à la main' : 'calculé'}</div></div>
+    </div>
+    ${last ? `
+      <div class="verdict ${last.kind === 'ok' ? 'good' : last.kind === 'pass' ? 'bad' : 'mid'}" style="margin-top:14px">
+        <div class="vlabel" style="font-size:18px">${esc(last.text)}</div>
+        <div class="vsub">Réponse au vendeur à ${eur(last.x)}</div>
+      </div>` : ''}
+    ${offers.length ? `
+      <table style="margin-top:12px">
+        <thead><tr><th>Vendeur propose</th><th>Décision</th></tr></thead>
+        <tbody>${offers.map(o => `<tr><td>${eur(o.x)}</td><td>${esc(o.text)}</td></tr>`).join('')}</tbody>
+      </table>` : ''}`;
+}
+
+function refreshAll() {
+  renderList();
+  updateResult();
+}
+
+/* ================= Actions ================= */
+function newDeal() {
+  const d = {
+    id: Date.now().toString(36), name: '', platform: 'Vinted', date: new Date().toISOString().slice(0, 10),
+    stage: 'achat', stock: 'Inconnu', condition: '', V: '', P: '', port: '', finalSale: '',
+    ref: String(settings.ref), feePct: String(settings.frais), targetPct: String(settings.marge), parts: []
+  };
+  deals.unshift(d);
+  chartOn = false;
+  tab = 'achat';
+  selected = d.id;
+  saveDeals();
+  renderList();
+  renderMain();
+  $('main').querySelector('[data-f="name"]')?.focus();
+}
+
+/* Changer d'onglet / aller sur une fiche */
+function goTo(stage, id) {
+  chartOn = false;
+  tab = stage;
+  selected = id;
+  saveDeals();
+  renderList();
+  renderMain();
+}
+function switchTab(k) {
+  chartOn = false;
+  tab = k;
+  selected = visible()[0]?.id ?? null;
+  renderList();
+  renderMain();
+}
+
+/* Fenêtre de dialogue intégrée (les pop-up du navigateur sont bloquées dans certaines pages) */
+function dialog({ title, text = '', input = null, ok = 'OK', cancel = 'Annuler', validate = null }) {
+  return new Promise(resolve => {
+    const m = $('modal');
+    m.innerHTML = `<div class="box" role="dialog" aria-modal="true">
+      <h3>${esc(title)}</h3><p>${esc(text)}</p>
+      ${input ? `<input id="dlgIn" inputmode="${input.mode || 'text'}" value="${esc(input.value || '')}" placeholder="${esc(input.placeholder || '')}">` : ''}
+      <div class="err" id="dlgErr"></div>
+      <div class="row">${cancel ? `<button class="btn" id="dlgNo">${esc(cancel)}</button>` : ''}<button class="btn btn-primary" id="dlgOk">${esc(ok)}</button></div>
+    </div>`;
+    m.style.display = 'flex';
+    const inp = $('dlgIn');
+    (inp || $('dlgOk')).focus();
+    const close = v => { m.style.display = 'none'; m.innerHTML = ''; resolve(v); };
+    $('dlgOk').onclick = () => {
+      const v = inp ? inp.value : true;
+      const err = validate ? validate(v) : '';
+      if (err) { $('dlgErr').textContent = err; return; }
+      close(v);
+    };
+    const no = $('dlgNo');
+    if (no) no.onclick = () => close(null);
+    m.onkeydown = e => {
+      if (e.key === 'Enter') { e.preventDefault(); $('dlgOk').click(); }
+      if (e.key === 'Escape') close(null);
+    };
+  });
+}
+
+$('newDeal').onclick = newDeal;
+$('chartBtn').onclick = () => { chartOn = !chartOn; renderList(); renderMain(); };
+document.addEventListener('click', e => {
+  if (e.target.id === 'emptyNew') newDeal();
+});
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (b) switchTab(b.dataset.tab);
+});
+
+$('list').addEventListener('click', e => {
+  const it = e.target.closest('.deal');
+  if (!it) return;
+  chartOn = false;
+  selected = it.dataset.id;
+  renderList();
+  renderMain();
+});
+
+$('settingsGrid').addEventListener('input', e => {
+  const k = e.target.dataset.s;
+  if (!k) return;
+  settings[k] = e.target.value;
+  saveSettings();
+  renderList();
+  updateResult();
+});
+
+/* ----- Bulles d'aide ----- */
+const tip = $('tip');
+function hideTip() { tip.style.display = 'none'; tip.dataset.owner = ''; }
+function showTip(btn) {
+  const r = btn.getBoundingClientRect();
+  tip.textContent = btn.dataset.tip;
+  tip.style.left = Math.max(12, Math.min(r.left, window.innerWidth - 320)) + 'px';
+  tip.style.top = (r.bottom + 8) + 'px';
+  tip.style.display = 'block';
+  tip.dataset.owner = btn.dataset.key;
+}
+document.addEventListener('click', e => {
+  const info = e.target.closest('.info');
+  if (info) {
+    e.stopPropagation();
+    if (tip.style.display === 'block' && tip.dataset.owner === info.dataset.key) hideTip();
+    else showTip(info);
+    return;
+  }
+  hideTip();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+
+/* ----- Autocomplétion des pièces ----- */
+function allParts() {
+  const seen = new Set(catalogue.custom.map(p => p.name.toLowerCase()));
+  return [...catalogue.custom, ...SEED.filter(p => !seen.has(p.name.toLowerCase()))];
+}
+function remember(part) {
+  if (!part.name || !part.category) return;
+  const found = catalogue.custom.find(p => p.name.toLowerCase() === part.name.trim().toLowerCase());
+  if (found) found.category = part.category;
+  else catalogue.custom.push({ name: part.name.trim(), category: part.category });
+  saveCat();
+}
+function showSugg(input) {
+  const box = input.parentElement.querySelector('.sugg');
+  const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = words.length ? allParts().filter(p => words.every(w => p.name.toLowerCase().includes(w))).slice(0, 8) : [];
+  if (!matches.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.innerHTML = matches.map(p => `
+    <div class="sugg-item" data-p="${input.dataset.p}" data-name="${esc(p.name)}" data-cat="${esc(p.category)}">
+      <span>${esc(p.name)}</span><span class="cat">${esc(p.category)}</span>
+    </div>`).join('');
+  box.style.display = 'block';
+}
+function hideSugg() { $('main').querySelectorAll('.sugg').forEach(b => { b.style.display = 'none'; }); }
+function pickSugg(item) {
+  const d = current();
+  if (!d) return;
+  const idx = +item.dataset.p;
+  d.parts[idx].name = item.dataset.name;
+  d.parts[idx].category = item.dataset.cat;
+  saveDeals();
+  renderMain();
+  $('main').querySelector(`[data-p="${idx}"][data-pf="price"]`)?.focus();
+}
+
+/* ----- Édition ----- */
+const main = $('main');
+function onEdit(e) {
+  const d = current();
+  const t = e.target;
+  if (!d || isLocked(d)) return;
+  if (t.dataset.f) {
+    d[t.dataset.f] = t.value;
+    saveDeals();
+    if (t.dataset.f === 'name') { const h = $('title'); if (h) h.textContent = t.value || 'Nouvelle offre'; }
+    if (t.dataset.f === 'platform' || t.dataset.f === 'stock') renderMain();
+    else refreshAll();
+  } else if (t.dataset.pf) {
+    const part = d.parts[+t.dataset.p];
+    part[t.dataset.pf] = t.value;
+    if (t.dataset.pf === 'category') remember(part);
+    if (t.dataset.pf === 'name' && e.type === 'input') showSugg(t);
+    saveDeals();
+    refreshAll();
+  }
+}
+main.addEventListener('input', onEdit);
+main.addEventListener('change', onEdit);
+
+main.addEventListener('focusout', e => {
+  const t = e.target;
+  if (t.dataset.pf !== 'name') return;
+  const d = current();
+  if (!d) return;
+  const part = d.parts[+t.dataset.p];
+  if (!part) return;
+  const exact = allParts().find(p => p.name.toLowerCase() === part.name.trim().toLowerCase());
+  if (exact && !part.category) {
+    part.category = exact.category;
+    saveDeals();
+    renderMain();
+    return;
+  }
+  remember(part);
+  hideSugg();
+});
+
+main.addEventListener('mousedown', e => {
+  const it = e.target.closest('.sugg-item');
+  if (!it) return;
+  e.preventDefault();
+  pickSugg(it);
+});
+
+main.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.dataset.pf !== 'name') return;
+  const box = e.target.parentElement.querySelector('.sugg');
+  const it = box && box.style.display === 'block' ? box.querySelector('.sugg-item') : null;
+  if (it) { e.preventDefault(); pickSugg(it); }
+});
+
+main.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]');
+  const d = current();
+  if (!b || !d || isLocked(d)) return;
+  const act = b.dataset.act;
+  if (act === 'addPart') {
+    d.parts.push({ name: '', category: '', price: '' });
+    saveDeals();
+    renderMain();
+    const names = main.querySelectorAll('[data-pf="name"]');
+    names[names.length - 1]?.focus();
+  } else if (act === 'addCat') {
+    const name = await dialog({ title: 'Nouvelle catégorie', text: 'Nom de la catégorie de pièce :', input: { placeholder: 'ex. Câble' }, ok: 'Ajouter', validate: v => v.trim() ? '' : 'Saisis un nom.' });
+    if (name && !catalogue.categories.some(c => c.toLowerCase() === name.trim().toLowerCase())) {
+      catalogue.categories.push(name.trim());
+      saveCat();
+    }
+    renderMain();
+  } else if (act === 'analyse') {
+    const input = main.querySelector('#sellerInput');
+    if (!input || !hasNum(input.value)) return;
+    const x = num(input.value);
+    const dec = decide(d, x, calc(d));
+    d.offers = [...(d.offers || []), { x, kind: dec.kind, text: dec.text }];
+    saveDeals();
+    input.value = '';
+    renderNego(d, calc(d));
+    input.focus();
+  } else if (act === 'delPart') {
+    d.parts.splice(+b.dataset.p, 1);
+    saveDeals();
+    renderMain();
+    refreshAll();
+  } else if (act === 'validate') {
+    if (!hasNum(d.P)) {
+      await dialog({ title: 'Prix payé manquant', text: "Renseigne le prix que tu as payé (champ « Ma proposition ») avant de valider l'achat.", ok: 'OK', cancel: null });
+      return;
+    }
+    const yes = await dialog({ title: "Valider l'achat ?", text: `« ${d.name || 'Sans nom'} » passera dans « En cours ». Tu pourras encore le modifier.`, ok: 'Valider' });
+    if (!yes) return;
+    d.stage = 'encours';
+    goTo('encours', d.id);
+  } else if (act === 'back') {
+    d.stage = 'achat';
+    goTo('achat', d.id);
+  } else if (act === 'sell') {
+    const v = await dialog({
+      title: 'Marquer comme vendu',
+      text: 'Prix de vente réel (€). Après validation, la fiche ne sera plus modifiable.',
+      input: { value: hasNum(d.finalSale) ? d.finalSale : '', mode: 'decimal' },
+      ok: 'Marquer vendu',
+      validate: v => hasNum(v) ? '' : 'Saisis un prix valide, par exemple 350.'
+    });
+    if (v === null) return;
+    d.finalSale = v.trim();
+    d.stage = 'vente';
+    d.dateVente = new Date().toISOString().slice(0, 10);
+    goTo('vente', d.id);
+  } else if (act === 'del') {
+    const yes = await dialog({ title: 'Supprimer cette fiche ?', text: `« ${d.name || 'Sans nom'} » sera supprimée définitivement.`, ok: 'Supprimer' });
+    if (!yes) return;
+    deals = deals.filter(x => x.id !== d.id);
+    selected = visible()[0]?.id ?? null;
+    saveDeals();
+    renderList();
+    renderMain();
+  }
+});
+
+/* ----- Export CSV ----- */
+$('csv').onclick = () => {
+  const head = ['Offre', 'Plateforme', 'Statut', 'Stockage', 'Prix affiché', 'Proposition', 'Frais de port', 'Pièces', 'Coût total', 'Revente retenue', 'Bénéfice', 'Marge', 'Prix max à proposer', 'Verdict'];
+  const rows = deals.map(d => {
+    const c = calc(d);
+    return [d.name, d.platform, STAGES[d.stage], d.stock, d.V, d.P, d.port, fr(c.parts), fr(c.cost), fr(c.revenue),
+      c.offer ? fr(c.profit) : '', isFinite(c.margin) ? (c.margin * 100).toFixed(1).replace('.', ',') + ' %' : '',
+      isFinite(c.maxOffer) ? fr(c.maxOffer) : '', c.verdict]
+      .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';');
+  });
+  const csv = '﻿' + [head.join(';'), ...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'achat-revente.csv';
+  a.click();
+};
+
+/* ================= Démarrage ================= */
+saveDeals();
+renderSettings();
+renderList();
+renderMain();
+</script>
+</body>
+</html>
