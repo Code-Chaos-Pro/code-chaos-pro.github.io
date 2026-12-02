@@ -290,3 +290,8 @@ html:not(.leger) .avec-demo .scene { display: none; }
 .reseau:hover { background: rgba(255, 255, 255, .16); }
 .liens-logiciel { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 4px; }
 .reseau-logiciel { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+/* En-tête : un peu plus d'air pour que le lien « Sites » tienne sur la même ligne. */
+.entete { gap: 8px 16px; }
+.entete nav { gap: 4px 14px; }
+/* Fiche d'un site sans image : la colonne de gauche reste vide, comme pour un logiciel. */
+@media (max-width: 760px) { .haut .vide { display: none; } }
