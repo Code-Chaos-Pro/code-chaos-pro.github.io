@@ -64,13 +64,19 @@ function historique() { if (session) ecrireTable('historique?on_conflict=compte,
 historique();
 document.addEventListener('compte', historique);
 // En construction : le bouton est grisé pour tout le monde, sauf pour les comptes administrateurs.
+let peutOuvrir = false;
 const boutonOuvrir = () => {
   const b = document.getElementById('ouvrir');
-  if (session?.dev) { b.href = '/web/margetrack/'; b.textContent = "Ouvrir le site (administrateur)"; b.removeAttribute('aria-disabled'); }
+  if (peutOuvrir || session?.dev) { b.href = '/web/margetrack/'; b.textContent = "Ouvrir le site (administrateur)"; b.removeAttribute('aria-disabled'); }
   else { b.removeAttribute('href'); b.textContent = "En construction"; b.setAttribute('aria-disabled', 'true'); }
 };
-compte.then(boutonOuvrir);
-document.addEventListener('compte', boutonOuvrir);
+async function verifierDroits() {
+  peutOuvrir = false;
+  if (session) try { const r = await rpc('mes_droits', {}); peutOuvrir = !!(r.createur || (r.droits || []).includes('acces_sites')); } catch { }
+  boutonOuvrir();
+}
+compte.then(verifierDroits);
+document.addEventListener('compte', verifierDroits);
 sectionAvis(l.id);
 suivre('logiciel:' + l.id, false);
 const relireCompteurs = regrouper(montrerCompteurs, 800);

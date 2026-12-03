@@ -10,7 +10,7 @@ function ilYa(d) {
   const s = (Date.now() - new Date(d)) / 1000;
   return s < 60 ? "à l’instant" : s < 3600 ? `${Math.floor(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h` : s < 604800 ? `${Math.floor(s / 86400)} j` : new Date(d).toLocaleDateString('fr', { day: 'numeric', month: 'short' });
 }
-const personne = p => bloc('span', 'qui', avatar(p.avatar), bloc('strong', '', p.pseudo || "Sans pseudonyme"), ...(p.createur ? [badgeCreateur()] : []));
+const personne = p => { const q = bloc('span', 'qui', avatar(p.avatar), bloc('strong', '', p.pseudo || "Sans pseudonyme"), ...(p.createur ? [badgeCreateur()] : [])); ajouterBadgesRoles(q, p.pseudo); return q; };
 const plat = (texte, action, classe = '') => bouton(texte, action, 'plat ' + classe);
 function segments(choix, actuel, changer) {
   const s = bloc('div', 'segments');
@@ -212,14 +212,79 @@ async function moderation() {
   } catch { panne($('signales')); }
 }
 
+// --- Rôles
+const DROITS = [
+  ["Accès", [['acces_sites', "Sites en construction"], ['acces_logiciels', "Logiciels en construction"], ['acces_jeux', "Jeux en construction"]]],
+  ["Rôles", [['gerer_roles', "Créer, modifier et supprimer des rôles"], ['attribuer_roles', "Donner et retirer des rôles aux comptes"]]],
+  ["Console", [['tickets', "Tickets"], ['avis', "Avis"], ['moderation_comptes', "Modération des comptes"]]],
+];
+const NOM_DROIT = Object.fromEntries(DROITS.flatMap(([, l]) => l));
+let rolesLus = null, rolesComptes = null; // null : les fonctions de supabase/roles.sql ne sont pas installées
+async function chargerRoles() {
+  try { [rolesLus, rolesComptes] = await Promise.all([rpc('roles_lister', {}), rpc('roles_comptes_lister', {})]); } catch { rolesLus = rolesComptes = null; }
+}
+async function rolesPage() {
+  await chargerRoles();
+  const z = $('roles-liste');
+  if (!rolesLus) { $('t-roles').replaceChildren(); return z.replaceChildren(vide("Les rôles ne sont pas encore installés dans la base : exécutez supabase/roles.sql.")); }
+  if (!rolesLus.length) { $('t-roles').replaceChildren(); return z.replaceChildren(vide("Aucun rôle pour l’instant. Créez-en un avec « Nouveau rôle ».")); }
+  z.replaceChildren();
+  table('t-roles', ["Rôle", "Droits", "Comptes", "Badge", ""], rolesLus.map(r => [badgeRole(r), r.droits.length ? r.droits.map(d => NOM_DROIT[d] || d).join(", ") : "Aucun", r.membres, r.afficher ? "Affiché" : "Caché", plat("Modifier", () => editerRole(r))]), 2);
+}
+function editerRole(r) {
+  const v = { icones: [...(r?.icones || [])], droits: new Set(r?.droits || []) };
+  const { d, zone, pied } = fenetre(r ? "Modifier le rôle" : "Nouveau rôle", "Annuler"); d.classList.add('large');
+  const champ = (type, props) => Object.assign(document.createElement('input'), { type, ...props });
+  const nom = champ('text', { maxLength: 30, value: r?.nom || '', placeholder: "Nom du rôle" }), col = champ('color', { value: r?.couleur || '#f59e0b' });
+  const afficher = champ('checkbox', { checked: r ? r.afficher : true }), apercu = bloc('div', 'apercu-role'), err = bloc('p', 'doux');
+  err.setAttribute('role', 'status');
+  const maj = () => apercu.replaceChildren(badgeRole({ nom: nom.value.trim() || "Nom du rôle", couleur: col.value, icones: v.icones }));
+  nom.oninput = col.oninput = maj;
+  const logos = bloc('div', 'logos');
+  for (const k of Object.keys(ICONES_ROLE)) {
+    const b = bouton('', () => { const i = v.icones.indexOf(k); i < 0 ? v.icones.push(k) : v.icones.splice(i, 1); b.setAttribute('aria-pressed', i < 0); maj(); }, '');
+    b.append(iconeRole(k)); b.title = k; b.setAttribute('aria-label', k); b.setAttribute('aria-pressed', v.icones.includes(k)); logos.append(b);
+  }
+  zone.append(bloc('label', 'champ', "Nom", nom), bloc('label', 'champ', "Couleur", col), bloc('div', 'champ', bloc('span', '', "Logos (un ou plusieurs)"), logos),
+    bloc('label', 'case', afficher, "Afficher le badge à côté du pseudonyme (avis, tickets…)"), bloc('div', 'champ', bloc('span', '', "Aperçu"), apercu));
+  for (const [titre, liste] of DROITS) {
+    const f = bloc('fieldset', 'droits', bloc('legend', '', titre));
+    for (const [k, t] of liste) { const c = champ('checkbox', { checked: v.droits.has(k) }); c.onchange = () => c.checked ? v.droits.add(k) : v.droits.delete(k); f.append(bloc('label', 'case', c, t)); }
+    zone.append(f);
+  }
+  zone.append(err); maj();
+  const ok = bouton("Enregistrer", async () => {
+    if (!nom.value.trim()) { err.textContent = "Donnez un nom au rôle."; return; }
+    ok.disabled = true;
+    try { await rpcVide('role_enregistrer', { p_id: r?.id ?? null, p_nom: nom.value.trim(), p_couleur: col.value, p_icones: v.icones, p_afficher: afficher.checked, p_droits: [...v.droits] }); d.close(); PAGES[pageDev]?.lire(); }
+    catch { ok.disabled = false; err.textContent = "L’enregistrement n’a pas marché. Réessayez."; }
+  }, 'bouton');
+  pied.append(ok);
+  if (r) pied.prepend(bouton("Supprimer", () => demander("Supprimer ce rôle ?", `« ${r.nom} » sera retiré des ${r.membres} compte(s) qui l’ont.`, "Supprimer", async () => { await rpcVide('role_supprimer', { p_id: r.id }); d.close(); PAGES[pageDev]?.lire(); }), 'plat rouge'));
+}
+function attribuerRoles(c) {
+  const { d, zone, pied } = fenetre("Rôles de " + (c.pseudo || "ce compte"), "Annuler");
+  const mes = new Set(rolesComptes.filter(x => x.compte === c.id).map(x => x.role)), err = bloc('p', 'doux');
+  err.setAttribute('role', 'status');
+  if (!rolesLus.length) zone.append(vide("Aucun rôle pour l’instant. Créez-en dans la page Rôles."));
+  for (const r of rolesLus) { const i = Object.assign(document.createElement('input'), { type: 'checkbox', checked: mes.has(r.id) }); i.onchange = () => i.checked ? mes.add(r.id) : mes.delete(r.id); zone.append(bloc('label', 'case', i, badgeRole(r))); }
+  zone.append(err);
+  const ok = bouton("Enregistrer", async () => { ok.disabled = true; try { await rpcVide('roles_attribuer', { le_compte: c.id, les_roles: [...mes] }); d.close(); comptesPage(); } catch { ok.disabled = false; err.textContent = "L’enregistrement n’a pas marché. Réessayez."; } }, 'bouton');
+  pied.append(ok);
+}
+
 // --- Comptes
 let chercheCompte = '', comptesPages = 1;
 async function comptesPage() {
   try {
     const lus = []; let reste = false;
     for (let p = 0; p < comptesPages; p++) { const l = await rpc('dev_comptes', { recherche: chercheCompte, debut: p * PAGE }); lus.push(...l.slice(0, PAGE)); reste = l.length > PAGE; if (!reste) break; }
-    table('t-comptes', ["Compte", "E-mail", "Connexion", "Créé", "Dernière connexion", "Avis", "Tickets", ""], lus.map(c => [personne(c), c.email || "Aucun", c.services, new Date(c.cree).toLocaleDateString('fr'), c.derniere ? ilYa(c.derniere) : null, c.avis, c.tickets,
-      c.createur || !c.pseudo ? '' : c.bloque ? plat("Débloquer", () => rpcVide('dev_compte', { le_compte: c.id, action: 'debloquer' }).then(comptesPage)) : plat("Bloquer", () => bloquer(c.pseudo, async () => { await rpcVide('dev_compte', { le_compte: c.id, action: 'bloquer' }); comptesPage(); }), 'rouge')]), 3);
+    await chargerRoles();
+    const avecRoles = !!rolesLus, rolesDe = c => rolesLus.filter(r => rolesComptes.some(x => x.compte === c.id && x.role === r.id));
+    const bloquage = c => c.createur || !c.pseudo ? '' : c.bloque ? plat("Débloquer", () => rpcVide('dev_compte', { le_compte: c.id, action: 'debloquer' }).then(comptesPage)) : plat("Bloquer", () => bloquer(c.pseudo, async () => { await rpcVide('dev_compte', { le_compte: c.id, action: 'bloquer' }); comptesPage(); }), 'rouge');
+    table('t-comptes', ["Compte", ...(avecRoles ? ["Rôles"] : []), "E-mail", "Connexion", "Créé", "Dernière connexion", "Avis", "Tickets", ""], lus.map(c => [personne(c),
+      ...(avecRoles ? [c.createur ? '' : bloc('span', 'roles-cellule', ...rolesDe(c).map(badgeRole), ...(c.pseudo ? [plat(rolesDe(c).length ? "Modifier" : "Ajouter un rôle", () => attribuerRoles(c))] : []))] : []),
+      c.email || "Aucun", c.services, new Date(c.cree).toLocaleDateString('fr'), c.derniere ? ilYa(c.derniere) : null, c.avis, c.tickets, bloquage(c)]), avecRoles ? 4 : 3);
     $('suite-comptes').replaceChildren(...(reste ? [plat("Afficher plus", () => { comptesPages++; comptesPage(); })] : lus.length ? [] : [vide("Aucun compte trouvé.")]));
   } catch { panne($('suite-comptes')); }
 }
@@ -231,6 +296,7 @@ const PAGES = {
   tickets: { titre: "Tickets", sous: "Demandes et signalements, en direct", lire: ticketsPage, outils: () => [recherche("Chercher un ticket", chercheTicket, q => { chercheTicket = q; montrerListe(); }), segmentsTickets()] },
   applis: { titre: "Applis et avis", sous: "Vos réponses portent le badge Créateur", lire: applis, outils: () => [] },
   moderation: { titre: "Modération", sous: "Textes signalés, masqués et comptes bloqués", lire: moderation, outils: () => [] },
+  roles: { titre: "Rôles", sous: "Nom, couleur, logos, badge et droits", lire: rolesPage, outils: () => [plat("Nouveau rôle", () => editerRole(null), 'plein')] },
   comptes: { titre: "Comptes", sous: "Les personnes inscrites", lire: comptesPage, outils: () => [recherche("Pseudo ou e-mail", chercheCompte, q => { chercheCompte = q; comptesPages = 1; comptesPage(); })] },
 };
 let pageDev = null;

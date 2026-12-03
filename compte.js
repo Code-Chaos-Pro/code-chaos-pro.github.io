@@ -10,6 +10,50 @@ const LOGOS = {
 const AVATARS = [['🦊', '#f59e0b'], ['🐼', '#64748b'], ['🐸', '#22c55e'], ['🐙', '#ec4899'], ['🦉', '#a16207'], ['🐧', '#0ea5e9'], ['🐱', '#f97316'], ['🐶', '#84cc16'], ['🦄', '#a855f7'], ['🐝', '#eab308'], ['🤖', '#4f8cff'], ['👾', '#8b5cf6']];
 const bloc = (balise, classe, ...enfants) => { const e = document.createElement(balise); if (classe) e.className = classe; e.append(...enfants); return e; };
 const badgeCreateur = () => bloc('span', 'createur', "Créateur");
+
+// Rôles : nom, couleur et logos choisis dans la console. Le badge ne s'affiche que si le rôle est réglé pour.
+const ICONES_ROLE = {
+  etoile: "M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.2l5.9-.8z",
+  bouclier: "M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6z",
+  eclair: "M13 2L4 14h6l-1 8 9-12h-6z",
+  coeur: "M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z",
+  couronne: "M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z",
+  verifie: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 14.5L6 12l1.4-1.4 3.1 3.1 6.1-6.1L18 9z",
+  flamme: "M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 .5 2 2 2 2 1 0-2-1-4 1-7z",
+  code: "M8 7l-5 5 5 5 1.4-1.4L5.8 12l3.6-3.6zm8 0l-1.4 1.4 3.6 3.6-3.6 3.6L16 17l5-5z",
+  manette: "M7 8h10a5 5 0 0 1 4.8 6.4l-.8 3A3 3 0 0 1 15.6 18l-1-2H9.4l-1 2A3 3 0 0 1 3 17.4l-.8-3A5 5 0 0 1 7 8z",
+  marteau: "M13.5 3l7.5 7.5-3 3-1.2-1.2-6.8 6.8-3-3 6.8-6.8L12.6 8.1zM3 21h9v-2H3z",
+  diamant: "M12 21L2 9l3-5h14l3 5z",
+  cle: "M15 3a6 6 0 0 0-5.7 7.9L3 17v4h4v-2h2v-2h2l1.2-1.2A6 6 0 1 0 15 3zm1.5 4.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"
+};
+const iconeRole = k => {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONES_ROLE[k]); p.setAttribute('fill-rule', 'evenodd'); s.append(p); return s;
+};
+const badgeRole = r => {
+  const b = bloc('span', 'badge-role', ...(r.icones || []).filter(k => ICONES_ROLE[k]).map(iconeRole), r.nom);
+  b.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(r.couleur) ? r.couleur : '#f59e0b');
+  return b;
+};
+// Ajoute à côté d'un pseudonyme les badges de ses rôles (une seule demande groupée pour toute la page).
+const badgesCache = new Map(); let badgesAttente = new Map(), badgesMinuteur;
+function ajouterBadgesRoles(zone, pseudo) {
+  if (!pseudo) return;
+  if (badgesCache.has(pseudo)) return zone.append(...badgesCache.get(pseudo).map(badgeRole));
+  if (!badgesAttente.has(pseudo)) badgesAttente.set(pseudo, []);
+  badgesAttente.get(pseudo).push(zone);
+  clearTimeout(badgesMinuteur);
+  badgesMinuteur = setTimeout(async () => {
+    const lot = badgesAttente; badgesAttente = new Map();
+    let lus = null;
+    try { lus = await rpc('roles_badges', { pseudos: [...lot.keys()] }); } catch { }
+    for (const [p, zones] of lot) {
+      const r = lus ? lus.filter(x => x.pseudo === p) : [];
+      if (lus) badgesCache.set(p, r);
+      for (const z of zones) z.append(...r.map(badgeRole));
+    }
+  }, 60);
+}
 const avatar = n => { const s = document.createElement('span'); [s.textContent, s.style.background] = AVATARS[n] || AVATARS[0]; s.className = 'avatar'; s.setAttribute('aria-hidden', 'true'); return s; };
 const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 

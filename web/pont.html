@@ -7,7 +7,11 @@
 // Pont entre MargeTrack et le compte du site (compte.js). Aucune donnée n'est lue ailleurs que dans la ligne du compte connecté.
 const TABLE = 'margetrack_donnees';
 const dire = m => parent.postMessage({ mt: 1, ...m }, location.origin);
-const etat = () => dire({ evt: 'etat', connecte: !!session, dev: !!session?.dev });
+const etat = async () => {
+  let sites = !!session?.dev;
+  if (session && !sites) try { const r = await rpc('mes_droits', {}); sites = !!(r.createur || (r.droits || []).includes('acces_sites')); } catch { }
+  dire({ evt: 'etat', connecte: !!session, dev: !!session?.dev, sites });
+};
 compte.then(etat);
 document.addEventListener('compte', etat);
 addEventListener('message', async e => {

@@ -23,7 +23,7 @@ function discussion(t) {
     if (!neufs.length) return;
     dernier = liste.at(-1).id;
     messages.append(...neufs.map(m => bloc('div', m.le_mien ? 'bulle-message mien' : 'bulle-message',
-      bloc('div', 'qui', avatar(m.avatar), bloc('strong', '', m.pseudo || ''), ...(m.dev ? [badgeCreateur()] : []), bloc('span', 'doux', dateFr(m.cree))), bloc('p', 'message', m.texte))));
+      (() => { const q = bloc('div', 'qui', avatar(m.avatar), bloc('strong', '', m.pseudo || ''), ...(m.dev ? [badgeCreateur()] : [])); ajouterBadgesRoles(q, m.pseudo); q.append(bloc('span', 'doux', dateFr(m.cree))); return q; })(), bloc('p', 'message', m.texte))));
     messages.scrollTop = messages.scrollHeight;
   }
   function montrerPied() {

@@ -1002,7 +1002,7 @@ const sync = (() => {
     const m = e.data;
     if (m.evt === 'etat') {
       if (EN_CONSTRUCTION) {
-        if (m.dev) document.getElementById('garde')?.remove();
+        if (m.sites) document.getElementById('garde')?.remove();
         else return fetch('/introuvable').then(r => r.text()).catch(() => '404').then(h => { document.open(); document.write(h); document.close(); });
       }
       const avant = connecte; connecte = m.connecte;
