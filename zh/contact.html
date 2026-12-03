@@ -7,16 +7,16 @@
 <meta name="description" content="提出建议或报告问题。">
 <link rel="canonical" href="https://codechaoslab.com/zh/contact">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/code-chaos.png">
-<link rel="stylesheet" href="/style.css?22">
+<link rel="stylesheet" href="/style.css?23">
 <script src="logiciels.js?19"></script>
-<script src="compte.js?7"></script>
+<script src="compte.js?9"></script>
 <script src="direct.js?1"></script>
 <!-- langues --><link rel="alternate" hreflang="fr" href="https://codechaoslab.com/contact"><link rel="alternate" hreflang="en" href="https://codechaoslab.com/en/contact"><link rel="alternate" hreflang="es" href="https://codechaoslab.com/es/contact"><link rel="alternate" hreflang="de" href="https://codechaoslab.com/de/contact"><link rel="alternate" hreflang="it" href="https://codechaoslab.com/it/contact"><link rel="alternate" hreflang="pt" href="https://codechaoslab.com/pt/contact"><link rel="alternate" hreflang="nl" href="https://codechaoslab.com/nl/contact"><link rel="alternate" hreflang="pl" href="https://codechaoslab.com/pl/contact"><link rel="alternate" hreflang="ru" href="https://codechaoslab.com/ru/contact"><link rel="alternate" hreflang="tr" href="https://codechaoslab.com/tr/contact"><link rel="alternate" hreflang="ja" href="https://codechaoslab.com/ja/contact"><link rel="alternate" hreflang="zh" href="https://codechaoslab.com/zh/contact"><link rel="alternate" hreflang="ko" href="https://codechaoslab.com/ko/contact"><link rel="alternate" hreflang="x-default" href="https://codechaoslab.com/contact"><!-- /langues -->
 </head>
 <body>
 <header class="cadre entete">
   <a class="marque" href="./">Code <span>&amp;</span> Chaos</a>
-  <nav aria-label="页面"><a href="./">软件</a><a href="contact">提交工单</a><a href="tickets" id="mes-tickets" hidden>我的工单</a><a href="apropos">关于</a></nav>
+  <nav aria-label="页面"><a href="./">软件</a><a href="/site/">网站</a><a href="contact">提交工单</a><a href="tickets" id="mes-tickets" hidden>我的工单</a><a href="apropos">关于</a></nav>
   <script>outils()</script>
 </header>
 <main class="cadre">
@@ -35,7 +35,7 @@
   <label class="champ" for="logiciel">软件 <select id="logiciel"></select></label>
   <label class="champ" for="sujet">主题 <select id="sujet"></select></label>
   <label class="champ" for="texte">说明 <textarea id="texte" maxlength="4000" required></textarea></label>
-  <label class="champ" for="images">图片（可选，1 张或更多） <input type="file" id="images" accept="image/*" multiple></label>
+  <label class="champ" for="images">图片或 .log 文件（可选，最多 5 个） <input type="file" id="images" accept="image/*,.log,.txt" multiple></label>
   <div class="apercus" id="apercus"></div>
   <p class="doux">你的消息仅用于回复你。 <a href="/confidentialite">隐私（法语）</a></p>
   <div><button class="bouton" id="envoyer">发送（CTRL + Enter）</button></div>
@@ -57,9 +57,26 @@ function choisir() {
   options('sujet', SUJETS[type]);
 }
 $('t-demande').onchange = $('t-signalement').onchange = choisir; choisir();
-$('images').onchange = e => {
+// Pièces jointes : chaque choix s'ajoute aux précédents (une croix en retire une). Images, ou journaux .log / .txt.
+let pieces = [];
+const estJournal = f => /\.(log|txt)$/i.test(f.name);
+function apercus() {
   $('apercus').querySelectorAll('img').forEach(i => URL.revokeObjectURL(i.src));
-  $('apercus').replaceChildren(...[...e.target.files].map(f => { const i = new Image(); i.src = URL.createObjectURL(f); i.alt = f.name; return i; }));
+  $('apercus').replaceChildren(...pieces.map((f, n) => {
+    const vue = estJournal(f) ? bloc('span', 'nom-journal', f.name) : Object.assign(new Image(), { src: URL.createObjectURL(f), alt: f.name });
+    const croix = bouton('×', () => { pieces.splice(n, 1); apercus(); }, 'retirer');
+    croix.setAttribute('aria-label', `${"移除"} ${f.name}`);
+    return bloc('div', 'piece', vue, croix);
+  }));
+}
+$('images').onchange = e => {
+  const choisis = [...e.target.files], ok = choisis.filter(f => (f.type.startsWith('image/') || estJournal(f)) && !(estJournal(f) && f.size > 1048576));
+  e.target.value = ''; // sinon rechoisir le même fichier ne fait rien
+  pieces.push(...ok);
+  dire(choisis.some(f => estJournal(f) && f.size > 1048576) ? "某个 .log 文件超过 1 MB。只保留末尾部分后重试。"
+    : ok.length < choisis.length ? "仅限图片或 .log 文件。" : '');
+  if (pieces.length > 5) { pieces = pieces.slice(0, 5); dire("每个工单最多 5 个附件。"); }
+  apercus();
 };
 
 const dire = (texte, secours) => ecrire($('etat'), texte, secours);
@@ -77,18 +94,18 @@ async function reduire(fichier) {
 $('formulaire').onsubmit = async e => {
   e.preventDefault();
   if (!$('texte').value.trim()) return dire("请填写说明。");
-  if ($('images').files.length > 5) return dire("每个工单最多 5 张图片。请移除部分后重试。");
+  if (pieces.length > 5) return dire("每个工单最多 5 个附件。请移除一些后重试。");
   $('envoyer').disabled = true;
   dire("正在发送…");
   try {
     const images = [];
-    for (const f of $('images').files) {
-      const chemin = `${session.id}/${crypto.randomUUID()}.jpg`;
-      await appel('/storage/v1/object/messages/' + chemin, await reduire(f).catch(() => { throw new Error('image'); }));
+    for (const f of pieces) {
+      const journal = estJournal(f), chemin = `${session.id}/${crypto.randomUUID()}.${journal ? 'log' : 'jpg'}`;
+      await appel('/storage/v1/object/messages/' + chemin, journal ? new Blob([f], { type: 'text/plain' }) : await reduire(f).catch(() => { throw new Error('image'); }));
       images.push(chemin);
     }
     await appel('/rest/v1/messages', { type: $('t-signalement').checked ? 'signalement' : 'demande', logiciel: $('logiciel').value, sujet: $('sujet').value, texte: $('texte').value, images, langue: racine.lang }, { Prefer: 'return=minimal' });
-    $('texte').value = $('images').value = ''; $('apercus').replaceChildren();
+    $('texte').value = ''; pieces = []; apercus();
     $('formulaire').hidden = true; $('envoye').hidden = false; $('envoye').focus(); $('annonce').hidden = false; chargerProfil();
     return dire('');
   } catch (x) {
@@ -99,7 +116,6 @@ $('formulaire').onsubmit = async e => {
   } finally { $('envoyer').disabled = false; }
   $('etat').scrollIntoView({ block: 'center' });
 };
-$('texte').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !$('envoyer').disabled) $('formulaire').requestSubmit(); };
 $('encore').onclick = montrer;
 $('annonce').onanimationend = e => { if (e.target === e.currentTarget) e.target.hidden = true; };
 document.addEventListener('compte', montrer);

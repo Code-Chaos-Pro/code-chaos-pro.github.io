@@ -7,6 +7,10 @@ const LOGICIELS = [
     telechargement: 'https://github.com/Code-Chaos-Pro/TaskbarNest/releases/download/v1.0.2/TaskbarNest-Setup-v1.0.2.exe',
     github: 'https://github.com/Code-Chaos-Pro/TaskbarNest', tiktok: 'https://www.tiktok.com/@code_chaos/video/7713645765540810006',
     taille: 140157976, virustotal: '26c64f2ee627f402a4fa0afe5201c6104e5fe396147618888d2b798ec721195c' },
+  { id: 'margetrack', type: 'site', nom: 'MargeTrack', page: '/site/margetrack', icone: '/images/margetrack.png',
+    description: "Acompanhe as suas compras para revenda, calcule o preço de compra máximo e veja os seus ganhos. Grátis, sem conta.",
+    version: '1.0', sortie: '2026-12-02T12:00:00Z', maj: '2026-12-02T12:00:00Z',
+    lien: '/web/margetrack/' },
 ];
 // Sujets d'un ticket : la valeur (code) est enregistrée, le libellé est affiché dans la langue de la page.
 const SUJETS = {
@@ -16,7 +20,7 @@ const SUJETS = {
 const dateFr = d => d ? new Date(d).toLocaleString(document.documentElement.lang, { dateStyle: 'long', timeStyle: 'medium' }) : "Em breve";
 const nombre = n => new Intl.NumberFormat(document.documentElement.lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n); // 1,2 k ; 3 M
 // Vues et téléchargements (compteurs de la base), en bas de la fiche. Rien si la base ne répond pas.
-const fiche = (l, n, plus = '') => `<dt>Atualizado</dt><dd>${dateFr(l.maj)}</dd><dt>Lançado</dt><dd>${dateFr(l.sortie)}</dd>${plus}${n?.avis ? `<dt>Avaliações</dt><dd>★ ${(n.note / 2).toLocaleString(racine.lang, { maximumFractionDigits: 1 })} (${nombre(n.avis)})</dd>` : ''}${n ? `<dt>Visualizações</dt><dd>${nombre(n.vues)}</dd><dt>Transferências</dt><dd>${nombre(n.telechargements)}</dd>` : ''}`;
+const fiche = (l, n, plus = '') => `<dt>Atualizado</dt><dd>${dateFr(l.maj)}</dd><dt>Lançado</dt><dd>${dateFr(l.sortie)}</dd>${plus}${n?.avis ? `<dt>Avaliações</dt><dd>★ ${(n.note / 2).toLocaleString(racine.lang, { maximumFractionDigits: 1 })} (${nombre(n.avis)})</dd>` : ''}${n ? `<dt>Visualizações</dt><dd>${nombre(n.vues)}</dd><dt>${l.type === 'site' ? "Ouvertures" : "Transferências"}</dt><dd>${nombre(n.telechargements)}</dd>` : ''}`;
 
 // Thème : celui de Windows, sauf si le visiteur a choisi avec l'interrupteur (gardé dans son navigateur).
 const racine = document.documentElement, sombreWindows = matchMedia('(prefers-color-scheme: dark)');
@@ -56,7 +60,7 @@ const LANGUES = { fr: 'Français', en: 'English', es: 'Español', de: 'Deutsch',
 // Adresses sans « .html » : GitHub sert /contact à partir de contact.html ; les anciens liens sont nettoyés.
 if (location.pathname.endsWith('.html')) history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);
 const page = location.pathname.split('/').pop();
-const traduite = ['', 'taskbarnest', 'contact', 'tickets', 'apropos', 'compte', 'favoris'].includes(page); // les autres n'existent qu'en français
+const traduite = !/^\/(site|web)(\/|$)/.test(location.pathname) && ['', 'taskbarnest', 'contact', 'tickets', 'apropos', 'compte', 'favoris'].includes(page); // les autres n'existent qu'en français
 const adresse = (code, p) => (code === 'fr' ? '/' : `/${code}/`) + p;
 // Langue déjà choisie, sinon celle du navigateur, sinon l'anglais. Pas pour les robots (Google doit lire le français)
 // ni depuis TaskbarNest (?logiciel=), qui ouvre déjà sa langue.
