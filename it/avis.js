@@ -115,7 +115,7 @@ const lien = (texte, action) => bouton(texte, action, 'lien');
 let actionsDev = null; // boutons de modération, ajoutés par dev.html
 // Un avis ou une réponse. fini : à rappeler après une modification ou une suppression. avecLogiciel : page « Mon compte ».
 function carteAvis(a, fini, avecLogiciel) {
-  const qui = bloc('div', 'qui', avatar(a.avatar), bloc('strong', '', a.pseudo), ...(a.createur ? [badgeCreateur()] : [])), texte = bloc('p', 'message', a.texte), actions = bloc('div', 'actions', ...pouces(a));
+  const qui = bloc('div', 'qui', avatar(a.avatar), bloc('strong', '', a.pseudo), ...(a.createur ? [badgeCreateur()] : [])); ajouterBadgesRoles(qui, a.pseudo); const texte = bloc('p', 'message', a.texte), actions = bloc('div', 'actions', ...pouces(a));
   const carte = bloc('article', 'avis', qui, texte, actions), reponse = a.note == null;
   if (avecLogiciel) {
     const l = LOGICIELS.find(x => x.id === a.logiciel), t = bloc('a', 'de', l?.nom || a.logiciel);

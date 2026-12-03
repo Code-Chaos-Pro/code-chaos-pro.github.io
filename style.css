@@ -298,3 +298,9 @@ html:not(.leger) .avec-demo .scene { display: none; }
 /* Badge d'un rôle (couleur choisie dans la console). */
 .badge-role { display: inline-flex; align-items: center; gap: 5px; padding: 1px 10px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--texte); font-size: .84rem; font-weight: 650; }
 .badge-role svg { width: 14px; height: 14px; flex: none; fill: var(--c); }
+/* Pièces jointes d'un ticket : vignette (ou nom du journal) et croix pour la retirer ; journal .log affiché en texte. */
+.piece { position: relative; display: grid; place-items: center; }
+.piece .nom-journal { display: grid; place-items: center; width: 110px; height: 80px; padding: 6px; border: 1px solid var(--trait); border-radius: 8px; background: var(--fond); font: .8rem var(--corps); overflow-wrap: anywhere; text-align: center; }
+.piece .retirer { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; padding: 0; border: 1px solid var(--trait); border-radius: 50%; background: var(--surface); color: var(--texte); font: 700 .95rem/1 var(--corps); cursor: pointer; }
+.piece .retirer:hover { border-color: var(--accent); }
+pre.journal { width: 100%; max-height: 320px; margin: 0; padding: 10px 12px; overflow: auto; border: 1px solid var(--trait); border-radius: 8px; background: var(--fond); font: .8rem/1.4 Consolas, monospace; white-space: pre-wrap; }

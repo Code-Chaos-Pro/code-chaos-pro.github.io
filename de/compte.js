@@ -10,20 +10,68 @@ const LOGOS = {
 const AVATARS = [['🦊', '#f59e0b'], ['🐼', '#64748b'], ['🐸', '#22c55e'], ['🐙', '#ec4899'], ['🦉', '#a16207'], ['🐧', '#0ea5e9'], ['🐱', '#f97316'], ['🐶', '#84cc16'], ['🦄', '#a855f7'], ['🐝', '#eab308'], ['🤖', '#4f8cff'], ['👾', '#8b5cf6']];
 const bloc = (balise, classe, ...enfants) => { const e = document.createElement(balise); if (classe) e.className = classe; e.append(...enfants); return e; };
 const badgeCreateur = () => bloc('span', 'createur', "Entwickler");
+
+// Rôles : nom, couleur et logos choisis dans la console. Le badge ne s'affiche que si le rôle est réglé pour.
+const ICONES_ROLE = {
+  etoile: "M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.2l5.9-.8z",
+  bouclier: "M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6z",
+  eclair: "M13 2L4 14h6l-1 8 9-12h-6z",
+  coeur: "M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z",
+  couronne: "M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z",
+  verifie: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 14.5L6 12l1.4-1.4 3.1 3.1 6.1-6.1L18 9z",
+  flamme: "M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 .5 2 2 2 2 1 0-2-1-4 1-7z",
+  code: "M8 7l-5 5 5 5 1.4-1.4L5.8 12l3.6-3.6zm8 0l-1.4 1.4 3.6 3.6-3.6 3.6L16 17l5-5z",
+  manette: "M7 8h10a5 5 0 0 1 4.8 6.4l-.8 3A3 3 0 0 1 15.6 18l-1-2H9.4l-1 2A3 3 0 0 1 3 17.4l-.8-3A5 5 0 0 1 7 8z",
+  marteau: "M13.5 3l7.5 7.5-3 3-1.2-1.2-6.8 6.8-3-3 6.8-6.8L12.6 8.1zM3 21h9v-2H3z",
+  diamant: "M12 21L2 9l3-5h14l3 5z",
+  cle: "M15 3a6 6 0 0 0-5.7 7.9L3 17v4h4v-2h2v-2h2l1.2-1.2A6 6 0 1 0 15 3zm1.5 4.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"
+};
+const iconeRole = k => {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONES_ROLE[k]); p.setAttribute('fill-rule', 'evenodd'); s.append(p); return s;
+};
+const badgeRole = r => {
+  const b = bloc('span', 'badge-role', ...(r.icones || []).filter(k => ICONES_ROLE[k]).map(iconeRole), r.nom);
+  b.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(r.couleur) ? r.couleur : '#f59e0b');
+  return b;
+};
+// Ajoute à côté d'un pseudonyme les badges de ses rôles (une seule demande groupée pour toute la page).
+const badgesCache = new Map(); let badgesAttente = new Map(), badgesMinuteur;
+function ajouterBadgesRoles(zone, pseudo) {
+  if (!pseudo) return;
+  if (badgesCache.has(pseudo)) return zone.append(...badgesCache.get(pseudo).map(badgeRole));
+  if (!badgesAttente.has(pseudo)) badgesAttente.set(pseudo, []);
+  badgesAttente.get(pseudo).push(zone);
+  clearTimeout(badgesMinuteur);
+  badgesMinuteur = setTimeout(async () => {
+    const lot = badgesAttente; badgesAttente = new Map();
+    let lus = null;
+    try { lus = await rpc('roles_badges', { pseudos: [...lot.keys()] }); } catch { }
+    for (const [p, zones] of lot) {
+      const r = lus ? lus.filter(x => x.pseudo === p) : [];
+      if (lus) badgesCache.set(p, r);
+      for (const z of zones) z.append(...r.map(badgeRole));
+    }
+  }, 60);
+}
 const avatar = n => { const s = document.createElement('span'); [s.textContent, s.style.background] = AVATARS[n] || AVATARS[0]; s.className = 'avatar'; s.setAttribute('aria-hidden', 'true'); return s; };
 const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 // La connexion reste dans ce navigateur jusqu'à « Se déconnecter » ; le jeton d'une heure est renouvelé tout seul.
-const lireSession = () => { try { return JSON.parse(localStorage.getItem('session')); } catch { return null; } };
+// Clé où est gardée la connexion. MargeTrack peut en choisir une autre (autre compte, seulement pour lui) avant de charger ce fichier.
+// Dans /site/ et /web/, les liens relatifs partiraient de ce dossier (ex. /site/compte) : on part de la racine.
+const RACINE = /^\/(site|web)(\/|$)/.test(location.pathname) ? '/' : '';
+const CLE_SESSION = window.cleSession || 'session';
+const lireSession = () => { try { return JSON.parse(localStorage.getItem(CLE_SESSION)); } catch { return null; } };
 let session = lireSession();
-function poser(s) { session = s; try { s ? localStorage.setItem('session', JSON.stringify(s)) : localStorage.removeItem('session'); } catch { } }
+function poser(s) { session = s; try { s ? localStorage.setItem(CLE_SESSION, JSON.stringify(s)) : localStorage.removeItem(CLE_SESSION); } catch { } }
 function changer(s) { poser(s); document.dispatchEvent(new Event('compte')); }
-addEventListener('storage', e => { if (e.key === 'session') { session = lireSession(); document.dispatchEvent(new Event('compte')); } }); // autre onglet
+addEventListener('storage', e => { if (e.key === CLE_SESSION) { session = lireSession(); document.dispatchEvent(new Event('compte')); } }); // autre onglet
 const deJeton = j => ({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at, id: j.user.id, email: j.user.email, cree: j.user.created_at });
 const perime = () => session && session.expires_at * 1000 < Date.now() + 60000;
 async function valide() {
   if (!perime()) return;
-  await (navigator.locks ? f => navigator.locks.request('session', f) : f => f())(async () => {
+  await (navigator.locks ? f => navigator.locks.request(CLE_SESSION, f) : f => f())(async () => {
     session = lireSession(); // un autre onglet l'a peut-être déjà renouvelé
     if (!perime()) return;
     const rep = await fetch(BASE + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: CLE, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: session.refresh_token }) });
@@ -87,7 +135,7 @@ async function connecter(service) {
   const secret = b64(crypto.getRandomValues(new Uint8Array(32)));
   try { sessionStorage.setItem('secret', secret); } catch { }
   const defi = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)));
-  location.href = BASE + '/auth/v1/authorize?' + new URLSearchParams({ provider: service, redirect_to: location.href, code_challenge: defi, code_challenge_method: 's256', ...(service === 'azure' && { scopes: 'email' }) });
+  location.href = BASE + '/auth/v1/authorize?' + new URLSearchParams({ provider: service, redirect_to: location.href, code_challenge: defi, code_challenge_method: 's256', ...(service === 'azure' && { scopes: 'email' }), ...(CLE_SESSION !== 'session' && service !== 'discord' && { prompt: 'select_account' }) });
 }
 function deconnecter() { appel('/auth/v1/logout', {}).catch(() => { }).finally(() => changer(null)); }
 // État du compte dans « etat » et boutons dans « zone » : tickets et fenêtre « Se connecter ».
@@ -238,7 +286,7 @@ function listeLogiciels(ids) { // liens avec icône : favoris et historique
 }
 function boutonFavoris() {
   const a = document.createElement('a');
-  a.className = 'etoile ronde'; a.href = 'favoris'; a.innerHTML = ETOILE; a.title = "Deine Favoriten"; a.setAttribute('aria-label', "Deine Favoriten");
+  a.className = 'etoile ronde'; a.href = RACINE + 'favoris'; a.innerHTML = ETOILE; a.title = "Deine Favoriten"; a.setAttribute('aria-label', "Deine Favoriten");
   a.onclick = e => { if (!session) { e.preventDefault(); ouvrirConnexion("Melde dich an, um deine Favoriten zu sehen."); } };
   return a;
 }
@@ -252,7 +300,7 @@ function boutonDev() { // compte du créateur seulement (décidé par la base)
   return a;
 }
 function bulle() { // avatar et pseudo, vers « Mon compte »
-  const a = document.createElement('a'); a.className = 'compte'; a.href = 'compte'; a.title = "Mein Konto"; a.append(avatar(session.avatar), session.pseudo); return a;
+  const a = document.createElement('a'); a.className = 'compte'; a.href = RACINE + 'compte'; a.title = "Mein Konto"; a.append(avatar(session.avatar), session.pseudo); return a;
 }
 function boutonCompte() {
   const zone = document.createElement('span');
@@ -264,3 +312,12 @@ function boutonCompte() {
   montrer();
   return zone;
 }
+
+// Ctrl + Entrée envoie le formulaire où l'on écrit, partout sur le site (demande de SkyFeeze).
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.repeat) return;
+  const f = e.target.closest?.('form'), envoi = f?.querySelector('button:not([type=button])');
+  if (!f || envoi?.disabled) return;
+  e.preventDefault();
+  f.requestSubmit();
+});
