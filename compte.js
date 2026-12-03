@@ -59,6 +59,8 @@ const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, 
 
 // La connexion reste dans ce navigateur jusqu'à « Se déconnecter » ; le jeton d'une heure est renouvelé tout seul.
 // Clé où est gardée la connexion. MargeTrack peut en choisir une autre (autre compte, seulement pour lui) avant de charger ce fichier.
+// Dans /site/ et /web/, les liens relatifs partiraient de ce dossier (ex. /site/compte) : on part de la racine.
+const RACINE = /^\/(site|web)(\/|$)/.test(location.pathname) ? '/' : '';
 const CLE_SESSION = window.cleSession || 'session';
 const lireSession = () => { try { return JSON.parse(localStorage.getItem(CLE_SESSION)); } catch { return null; } };
 let session = lireSession();
@@ -284,7 +286,7 @@ function listeLogiciels(ids) { // liens avec icône : favoris et historique
 }
 function boutonFavoris() {
   const a = document.createElement('a');
-  a.className = 'etoile ronde'; a.href = 'favoris'; a.innerHTML = ETOILE; a.title = "Vos favoris"; a.setAttribute('aria-label', "Vos favoris");
+  a.className = 'etoile ronde'; a.href = RACINE + 'favoris'; a.innerHTML = ETOILE; a.title = "Vos favoris"; a.setAttribute('aria-label', "Vos favoris");
   a.onclick = e => { if (!session) { e.preventDefault(); ouvrirConnexion("Connectez-vous pour voir vos favoris."); } };
   return a;
 }
@@ -298,7 +300,7 @@ function boutonDev() { // compte du créateur seulement (décidé par la base)
   return a;
 }
 function bulle() { // avatar et pseudo, vers « Mon compte »
-  const a = document.createElement('a'); a.className = 'compte'; a.href = 'compte'; a.title = "Mon compte"; a.append(avatar(session.avatar), session.pseudo); return a;
+  const a = document.createElement('a'); a.className = 'compte'; a.href = RACINE + 'compte'; a.title = "Mon compte"; a.append(avatar(session.avatar), session.pseudo); return a;
 }
 function boutonCompte() {
   const zone = document.createElement('span');

@@ -246,47 +246,155 @@ const CAT_KEY = 'margetrack-catalogue';
 const PLATFORMS = ['Vinted', 'Leboncoin', 'eBay', 'Autre'];
 const STAGES = { achat: 'Achat', encours: 'En cours', vente: 'Vente' };
 const L = t => t.split(',').map(x => x.trim()).filter(Boolean);
-/* ----- Articles et marques (menus) ----- */
+/* ----- Articles, marques et modèles (menus) ----- */
+const TETE = L("Nike, Adidas, Puma, New Era, Kangol, Carhartt, Stüssy, Supreme, The North Face, Patagonia, Lacoste, Ralph Lauren, Tommy Hilfiger, Champion, Fila, Kappa, Gucci, Louis Vuitton, Dior, Chanel, Prada, Burberry, Zara, H&M, Uniqlo, Decathlon, Autre marque");
+const LUNETTES = L("Ray-Ban, Oakley, Persol, Maui Jim, Carrera, Police, Polaroid, Prada, Gucci, Dior, Chanel, Versace, Tom Ford, Vuarnet, Autre marque");
+const VET = L("Nike, Adidas, Puma, Reebok, New Balance, Under Armour, Champion, Fila, Kappa, Umbro, Ellesse, Lacoste, Ralph Lauren, Tommy Hilfiger, Calvin Klein, Levi's, Diesel, Guess, Hugo Boss, The North Face, Patagonia, Columbia, Carhartt, Dickies, Supreme, Stüssy, Stone Island, C.P. Company, Moncler, Canada Goose, Barbour, Burberry, Gucci, Louis Vuitton, Dior, Chanel, Balenciaga, Prada, Versace, Fred Perry, Napapijri, Salomon, Hollister, Abercrombie, Gap, Superdry, Jack & Jones, Only, Zara, H&M, Bershka, Pull&Bear, Mango, Uniqlo, Jules, Celio, Kiabi, Decathlon, Autre marque");
+const SOUS = L("Calvin Klein, Hugo Boss, Tommy Hilfiger, Nike, Adidas, Puma, Dim, Petit Bateau, Sloggi, Intimissimi, Victoria's Secret, Etam, Triumph, Uniqlo, Happy Socks, Stance, Falke, Autre marque");
+const CHAUSS = L("Nike, Jordan, Adidas, Yeezy, New Balance, Converse, Vans, Puma, Reebok, Asics, Saucony, Salomon, Hoka, On Running, Mizuno, Fila, Timberland, Dr. Martens, UGG, Birkenstock, Crocs, Clarks, Geox, Kickers, Lacoste, Gucci, Balenciaga, Louis Vuitton, Autre marque");
+const ACCMODE = L("Nike, Adidas, Gucci, Louis Vuitton, Hermès, Lacoste, Ralph Lauren, Tommy Hilfiger, Levi's, Hugo Boss, Calvin Klein, Zara, H&M, Autre marque");
 const ART = {
-'Vêtements (de la tête aux pieds)': L("Bonnet, Casquette, Bob, Chapeau, Béret, Bandana, Bandeau, Serre-tête, Cagoule, Tour de cou, Écharpe, Foulard, Cravate, Nœud papillon, Lunettes de soleil, Lunettes de vue, Boucles d'oreilles, Collier, Débardeur, T-shirt, Polo, Chemise, Chemisier, Top, Body, Pull, Sweat à capuche, Sweat col rond, Gilet, Cardigan, Veste en jean, Veste de costume, Blazer, Bomber, Veste de survêtement, Doudoune, Parka, Manteau, Trench, Imperméable, Coupe-vent, Veste en cuir, Polaire, Maillot de foot, Maillot de basket, Ceinture, Gants, Moufles, Montre, Bracelet, Bague, Short, Bermuda, Jean, Pantalon cargo, Pantalon chino, Pantalon de costume, Pantalon de jogging, Jogging, Legging, Jupe, Robe, Combinaison, Salopette, Pyjama, Maillot de bain, Boxer, Culotte, Soutien-gorge, Chaussettes, Collants, Chaussons, Tongs, Sandales, Claquettes, Mocassins, Derbies, Bottines, Bottes, Chaussures de ville, Baskets, Chaussures de running, Chaussures de foot, Chaussures de randonnée"),
-'Sneakers': L("Air Jordan 1, Air Jordan 4, Air Force 1, Air Max 90, Air Max 95, Air Max 97, Dunk Low, Dunk High, Yeezy 350, Yeezy Slide, Samba, Gazelle, Campus, Superstar, Stan Smith, Forum, New Balance 550, New Balance 530, New Balance 9060, Converse Chuck Taylor, Vans Old Skool, Puma Suede, Asics Gel-Kayano, Asics Gel-1130, Salomon XT-6, Autre sneaker"),
-'Téléphones et tablettes': L("iPhone, Samsung Galaxy S, Samsung Galaxy A, Samsung Galaxy Z, Google Pixel, Xiaomi, OnePlus, Oppo, Huawei, Motorola, Nothing Phone, Téléphone à clapet, iPad, iPad mini, iPad Pro, Tablette Android, Liseuse, Apple Watch, Montre connectée, Bracelet connecté, Coque de téléphone, Chargeur, Batterie externe"),
-'Informatique': L("PC portable, PC de bureau, PC gamer, Mini PC, MacBook Air, MacBook Pro, iMac, Mac mini, Chromebook, Carte graphique, Processeur, Carte mère, Mémoire RAM, SSD, Disque dur, Alimentation, Boîtier PC, Ventirad, Watercooling, Écran PC, Écran gaming, Clavier, Souris, Tapis de souris, Casque PC, Webcam, Microphone, Imprimante, Routeur, NAS, Hub USB, Station d'accueil"),
+'Vêtements · Tête et cou': L("Bonnet, Casquette, Bob, Chapeau, Béret, Bandana, Bandeau, Serre-tête, Cagoule, Tour de cou, Écharpe, Foulard, Cravate, Nœud papillon, Lunettes de soleil, Lunettes de vue"),
+'Vêtements · Hauts': L("Débardeur, T-shirt, Polo, Chemise, Chemisier, Top, Body, Pull, Sweat à capuche, Sweat col rond, Gilet, Cardigan, Veste en jean, Veste de costume, Blazer, Bomber, Veste de survêtement, Doudoune, Parka, Manteau, Trench, Imperméable, Coupe-vent, Veste en cuir, Polaire, Maillot de foot, Maillot de basket"),
+'Vêtements · Bas': L("Short, Bermuda, Jean, Pantalon cargo, Pantalon chino, Pantalon de costume, Pantalon de jogging, Legging, Jupe, Robe, Combinaison, Salopette"),
+'Vêtements · Sous-vêtements, nuit et pieds': L("Pyjama, Maillot de bain, Boxer, Culotte, Soutien-gorge, Chaussettes, Collants"),
+'Chaussures': L("Sneakers / baskets, Chaussures de running, Chaussures de foot, Chaussures de randonnée, Bottines, Bottes, Chaussures de ville, Mocassins, Derbies, Sandales, Claquettes, Tongs, Chaussons"),
+'Accessoires de mode': L("Gants, Moufles, Ceinture"),
+'Téléphones et tablettes': L("Téléphone portable, Téléphone à clapet, Tablette, Liseuse, Montre connectée, Bracelet connecté, Coque de téléphone, Chargeur, Batterie externe"),
+'Informatique': L("PC portable, Ordinateur Apple (Mac), PC de bureau, PC gamer, Mini PC, Chromebook, Carte graphique, Processeur, Carte mère, Mémoire RAM, SSD, Disque dur, Alimentation, Boîtier PC, Ventirad, Watercooling, Écran PC, Écran gaming, Clavier, Souris, Tapis de souris, Casque PC, Webcam, Microphone, Imprimante, Routeur, NAS, Hub USB, Station d'accueil"),
 'Audio et vidéo': L("Casque audio, Écouteurs sans fil, Écouteurs filaires, Enceinte Bluetooth, Barre de son, Enceinte connectée, Platine vinyle, Ampli, Chaîne hi-fi, Radio, Télévision, Vidéoprojecteur, Lecteur Blu-ray, Box TV, Clé TV"),
 'Photo et caméras': L("Appareil photo reflex, Appareil photo hybride, Compact, Appareil photo instantané, Appareil photo argentique, Objectif, Flash, Trépied, Caméra d'action, Caméscope, Drone, Stabilisateur, Carte mémoire"),
-'Jeux vidéo': L("Console de salon, Console portable, Manette, Casque gaming, Volant, Joystick, Jeu vidéo, Jeu rétro, Carte Pokémon, Carte à collectionner, Figurine, Casque VR, Console rétro, Carte mémoire de console"),
+'Jeux vidéo': L("Console de salon, Console portable, Console rétro, Manette, Casque gaming, Volant, Joystick, Jeu vidéo, Jeu rétro, Casque VR, Carte Pokémon, Carte à collectionner, Figurine"),
 'Sacs et accessoires': L("Sac à main, Sac à dos, Sac bandoulière, Sac banane, Sac de voyage, Valise, Cabas, Pochette, Portefeuille, Porte-cartes, Porte-clés, Parapluie, Gourde, Sac de sport"),
-'Montres et bijoux': L("Montre automatique, Montre à quartz, Montre vintage, Bracelet en argent, Collier en or, Bague en argent, Boucles d'oreilles en or, Pendentif, Chaîne, Gourmette"),
+'Montres et bijoux': L("Montre automatique, Montre à quartz, Montre vintage, Bracelet, Collier, Bague, Boucles d'oreilles, Pendentif, Chaîne, Gourmette"),
 'Maison et déco': L("Canapé, Fauteuil, Chaise, Table, Table basse, Bureau, Étagère, Commode, Lit, Matelas, Lampe, Luminaire, Miroir, Tapis, Rideaux, Cadre, Vase, Bougie, Plante artificielle, Vaisselle, Verres, Couverts, Casseroles, Poêle, Linge de lit"),
 'Électroménager': L("Aspirateur, Aspirateur robot, Robot cuiseur, Robot pâtissier, Blender, Cafetière, Machine à expresso, Bouilloire, Grille-pain, Friteuse à air, Micro-ondes, Four, Plaque de cuisson, Réfrigérateur, Lave-linge, Lave-vaisselle, Sèche-linge, Fer à repasser, Centrale vapeur, Ventilateur, Radiateur, Purificateur d'air, Sèche-cheveux, Lisseur, Rasoir, Tondeuse à cheveux, Brosse à dents électrique"),
 'Sport et plein air': L("Vélo de route, VTT, Vélo électrique, Trottinette électrique, Trottinette, Skateboard, Roller, Casque de vélo, Raquette de tennis, Raquette de padel, Club de golf, Ballon, Haltères, Tapis de yoga, Tapis de course, Vélo d'appartement, Tente, Sac de couchage, Sac de randonnée, Planche de surf, Snowboard, Skis, Casque de ski, Combinaison de surf, Gants de boxe, Canne à pêche"),
 'Outils et bricolage': L("Perceuse, Perceuse-visseuse, Meuleuse, Scie circulaire, Scie sauteuse, Ponceuse, Visseuse à choc, Boîte à outils, Établi, Compresseur, Nettoyeur haute pression, Tondeuse, Taille-haie, Débroussailleuse, Tronçonneuse, Poste à souder"),
-'Auto, moto et mobilité': L("Autoradio, GPS, Dashcam, Casque moto, Blouson moto, Gants moto, Jantes, Pneus, Barres de toit, Siège auto enfant, Trottinette enfant"),
+'Auto, moto et mobilité': L("Autoradio, GPS, Dashcam, Casque moto, Blouson moto, Gants moto, Jantes, Pneus, Barres de toit, Siège auto enfant"),
 'Bébé et enfant': L("Poussette, Siège auto bébé, Lit bébé, Parc, Chaise haute, Jouet en bois, Jeu de construction, Peluche, Puzzle, Jeu de société, Déguisement"),
-'Loisirs et culture': L("Guitare, Guitare électrique, Basse, Clavier piano, Piano numérique, Batterie, Ukulélé, Violon, Micro, Table de mixage, Livre, Manga, BD, Vinyle, CD, DVD, Instrument de musique, Matériel de dessin, Machine à coudre"),
+'Loisirs et culture': L("Guitare acoustique, Guitare électrique, Basse, Clavier piano, Piano numérique, Batterie, Ukulélé, Violon, Micro, Table de mixage, Livre, Manga, BD, Vinyle, CD, DVD, Matériel de dessin, Machine à coudre"),
 'Autre': ['Autre article']
 };
+/* Marques proposées selon la section (et selon l'article quand il faut être plus précis) */
 const MARQUES = {
-'Vêtements (de la tête aux pieds)': L("Nike, Adidas, Puma, Reebok, New Balance, Under Armour, Champion, Fila, Kappa, Lacoste, Ralph Lauren, Tommy Hilfiger, Calvin Klein, Levi's, Diesel, Guess, Hugo Boss, The North Face, Patagonia, Columbia, Carhartt, Dickies, Supreme, Stüssy, Stone Island, C.P. Company, Moncler, Canada Goose, Barbour, Burberry, Gucci, Louis Vuitton, Dior, Chanel, Balenciaga, Prada, Versace, Zara, H&M, Bershka, Pull&Bear, Uniqlo, Mango, Jules, Celio, Kiabi, Decathlon, Salomon, Napapijri, Fred Perry, Ellesse, Umbro, Hollister, Abercrombie, Gap, Superdry, Jack & Jones, Only, Vans, Converse, Timberland, Dr. Martens, UGG, Birkenstock, Crocs, Autre marque"),
-'Sneakers': L("Nike, Jordan, Adidas, Yeezy, New Balance, Converse, Vans, Puma, Reebok, Asics, Saucony, Salomon, Hoka, On Running, Mizuno, Fila, Autre marque"),
-'Téléphones et tablettes': L("Apple, Samsung, Google, Xiaomi, OnePlus, Oppo, Huawei, Honor, Motorola, Nokia, Sony, Realme, Nothing, Fairphone, Amazon, Kobo, Garmin, Fitbit, Autre marque"),
-'Informatique': L("Apple, Asus, Acer, MSI, Lenovo, HP, Dell, Microsoft, Razer, Alienware, Gigabyte, NVIDIA, AMD, Intel, Corsair, Kingston, Crucial, Samsung, Western Digital, Seagate, Logitech, SteelSeries, HyperX, Cooler Master, NZXT, be quiet!, Thermaltake, LG, BenQ, AOC, Dell, Epson, Canon, Brother, TP-Link, Netgear, Synology, Autre marque"),
+'Vêtements · Tête et cou': TETE, 'Vêtements · Hauts': VET, 'Vêtements · Bas': VET, 'Vêtements · Sous-vêtements, nuit et pieds': SOUS, 'Chaussures': CHAUSS, 'Accessoires de mode': ACCMODE,
+'Téléphones et tablettes': L("Apple, Samsung, Google, Xiaomi, OnePlus, Oppo, Huawei, Honor, Motorola, Nokia, Sony, Realme, Nothing, Fairphone, Amazon, Kobo, Garmin, Fitbit, Anker, Spigen, Autre marque"),
+'Informatique': L("Apple, Asus, Acer, MSI, Lenovo, HP, Dell, Microsoft, Razer, Alienware, Gigabyte, NVIDIA, AMD, Intel, Corsair, Kingston, Crucial, Samsung, Western Digital, Seagate, Logitech, SteelSeries, HyperX, Cooler Master, NZXT, be quiet!, Thermaltake, LG, BenQ, AOC, Epson, Canon, Brother, TP-Link, Netgear, Synology, Autre marque"),
 'Audio et vidéo': L("Sony, Bose, Apple, Samsung, JBL, Sennheiser, Beats, Marshall, Bang & Olufsen, Jabra, Anker, Sonos, Yamaha, Denon, Technics, Audio-Technica, Pioneer, LG, Philips, Panasonic, TCL, Hisense, Epson, Autre marque"),
 'Photo et caméras': L("Canon, Nikon, Sony, Fujifilm, Panasonic, Olympus, Leica, Pentax, GoPro, DJI, Insta360, Polaroid, Instax, Sigma, Tamron, Autre marque"),
-'Jeux vidéo': L("Sony PlayStation, Microsoft Xbox, Nintendo, Sega, Valve, Meta, Logitech, Razer, Turtle Beach, Pokémon, Magic, Yu-Gi-Oh!, Panini, Funko, Lego, Autre marque"),
+'Jeux vidéo': L("Sony, Microsoft, Nintendo, Sega, Atari, Valve, Meta, Logitech, Razer, Turtle Beach, Pokémon, Magic, Yu-Gi-Oh!, Panini, Funko, Lego, Autre marque"),
 'Sacs et accessoires': L("Louis Vuitton, Gucci, Chanel, Hermès, Dior, Prada, Longchamp, Lacoste, Michael Kors, Kipling, Eastpak, Herschel, Samsonite, Delsey, The North Face, Nike, Adidas, Fjällräven, Furla, Coach, Autre marque"),
 'Montres et bijoux': L("Casio, G-Shock, Seiko, Citizen, Swatch, Tissot, Fossil, Daniel Wellington, Rolex, Omega, Tag Heuer, Longines, Festina, Pandora, Thomas Sabo, Swarovski, Apple, Garmin, Autre marque"),
 'Maison et déco': L("IKEA, Maisons du Monde, Conforama, But, Alinéa, La Redoute, Habitat, Kave Home, Zara Home, H&M Home, Le Creuset, Tefal, Ligne Roset, Autre marque"),
-'Électroménager': L("Dyson, Rowenta, Moulinex, Seb, Tefal, Philips, Krups, Nespresso, De'Longhi, Delonghi, Kitchenaid, Thermomix, Ninja, Xiaomi, Roborock, iRobot, Bosch, Siemens, Miele, Samsung, LG, Whirlpool, Electrolux, Beko, Brandt, Candy, Braun, Babyliss, GHD, Autre marque"),
-'Sport et plein air': L("Decathlon, Nike, Adidas, Puma, Salomon, Rossignol, Head, Wilson, Babolat, Yonex, Giant, Trek, Specialized, Cannondale, Btwin, Rockrider, Xiaomi, Segway, Ninebot, Oxelo, Quechua, The North Face, Patagonia, Quiksilver, Burton, Autre marque"),
+'Électroménager': L("Dyson, Rowenta, Moulinex, Seb, Tefal, Philips, Krups, Nespresso, De'Longhi, Kitchenaid, Thermomix, Ninja, Xiaomi, Roborock, iRobot, Bosch, Siemens, Miele, Samsung, LG, Whirlpool, Electrolux, Beko, Brandt, Candy, Braun, Babyliss, GHD, Autre marque"),
+'Sport et plein air': L("Decathlon, Nike, Adidas, Puma, Salomon, Rossignol, Head, Wilson, Babolat, Yonex, Giant, Trek, Specialized, Cannondale, Btwin, Rockrider, Xiaomi, Segway-Ninebot, Oxelo, Quechua, The North Face, Patagonia, Quiksilver, Burton, Autre marque"),
 'Outils et bricolage': L("Bosch, Makita, DeWalt, Milwaukee, Hilti, Ryobi, Black+Decker, Metabo, Stanley, Einhell, Parkside, Karcher, Husqvarna, Stihl, Autre marque"),
 'Auto, moto et mobilité': L("Pioneer, Kenwood, Garmin, TomTom, Michelin, Bridgestone, Continental, Goodyear, Alpinestars, Dainese, Shark, Arai, Bell, Britax, Autre marque"),
 'Bébé et enfant': L("Chicco, Bébé Confort, Maxi-Cosi, Cybex, Joolz, Stokke, Béaba, Lego, Playmobil, Fisher-Price, Vtech, Hasbro, Mattel, Ravensburger, Nerf, Autre marque"),
 'Loisirs et culture': L("Fender, Gibson, Yamaha, Ibanez, Roland, Korg, Pearl, Boss, Casio, Pioneer DJ, Shure, Behringer, Singer, Brother, Autre marque"),
 'Autre': ['Autre marque']
 };
+const MARQUES_ARTICLE = {
+'Lunettes de soleil': LUNETTES, 'Lunettes de vue': LUNETTES,
+'Ordinateur Apple (Mac)': ['Apple'], 'Liseuse': L("Amazon, Kobo, Onyx, PocketBook, Autre marque"), 'Téléphone à clapet': L("Samsung, Nokia, Motorola, Doro, Autre marque"),
+'PC portable': L("Asus, Acer, MSI, Lenovo, HP, Dell, Microsoft, Razer, Alienware, Gigabyte, Huawei, Samsung, LG, Autre marque"),
+'Carte graphique': L("NVIDIA, AMD, Intel, Asus, MSI, Gigabyte, Zotac, Sapphire, PowerColor, EVGA, PNY, Autre marque"),
+'Processeur': ['Intel', 'AMD'], 'Mémoire RAM': L("Corsair, Kingston, G.Skill, Crucial, Samsung, Patriot, TeamGroup, Autre marque"),
+'SSD': L("Samsung, Western Digital, Seagate, Crucial, Kingston, SanDisk, Toshiba, Autre marque"), 'Disque dur': L("Western Digital, Seagate, Toshiba, Samsung, Autre marque"),
+'Écran PC': L("LG, Samsung, Asus, BenQ, AOC, Dell, Acer, MSI, Gigabyte, Philips, Iiyama, Autre marque"), 'Écran gaming': L("LG, Samsung, Asus, BenQ, AOC, Dell, Acer, MSI, Gigabyte, Iiyama, Alienware, Autre marque"),
+'Clavier': L("Logitech, Razer, SteelSeries, Corsair, HyperX, Microsoft, Keychron, Asus, Autre marque"), 'Souris': L("Logitech, Razer, SteelSeries, Corsair, HyperX, Microsoft, Asus, Glorious, Autre marque"),
+'Imprimante': L("Epson, Canon, HP, Brother, Autre marque"),
+'Console de salon': L("Sony, Microsoft, Nintendo, Sega, Atari, Autre marque"), 'Console portable': L("Nintendo, Sony, Valve, Asus, Lenovo, MSI, Anbernic, Autre marque"),
+'Manette': L("Sony, Microsoft, Nintendo, 8BitDo, Razer, Scuf, Logitech, Autre marque"),
+'Appareil photo reflex': L("Canon, Nikon, Pentax, Sony, Autre marque"), 'Appareil photo hybride': L("Sony, Canon, Nikon, Fujifilm, Panasonic, Olympus, Leica, Autre marque"),
+'Caméra d\'action': L("GoPro, DJI, Insta360, Sony, Autre marque"), 'Drone': L("DJI, Autel, Parrot, Autre marque"),
+'Aspirateur robot': L("Roborock, iRobot, Xiaomi, Dreame, Ecovacs, Eufy, Autre marque"), 'Trottinette électrique': L("Xiaomi, Segway-Ninebot, Dualtron, Kaabo, Autre marque"),
+'Guitare électrique': L("Fender, Gibson, Ibanez, Epiphone, Yamaha, Squier, Autre marque")
+};
+/* Modèles : clé = « article|marque ». Le menu Modèle n'apparaît que si la clé existe. */
+const iph = L("iPhone 7, iPhone 8, iPhone 8 Plus, iPhone X, iPhone XR, iPhone XS, iPhone XS Max, iPhone 11, iPhone 11 Pro, iPhone 11 Pro Max, iPhone SE (2020), iPhone SE (2022), iPhone 12 mini, iPhone 12, iPhone 12 Pro, iPhone 12 Pro Max, iPhone 13 mini, iPhone 13, iPhone 13 Pro, iPhone 13 Pro Max, iPhone 14, iPhone 14 Plus, iPhone 14 Pro, iPhone 14 Pro Max, iPhone 15, iPhone 15 Plus, iPhone 15 Pro, iPhone 15 Pro Max, iPhone 16e, iPhone 16, iPhone 16 Plus, iPhone 16 Pro, iPhone 16 Pro Max, iPhone 17, iPhone Air, iPhone 17 Pro, iPhone 17 Pro Max");
+const gs = L("S8, S8+, S9, S9+, S10e, S10, S10+, S20, S20+, S20 Ultra, S20 FE, S21, S21+, S21 Ultra, S21 FE, S22, S22+, S22 Ultra, S23, S23+, S23 Ultra, S23 FE, S24, S24+, S24 Ultra, S24 FE, S25, S25+, S25 Ultra, A10, A12, A13, A14, A15, A21s, A22, A23, A25, A32, A33, A34, A35, A41, A42, A51, A52, A52s, A53, A54, A55, A56, A71, A72, A73, Note 8, Note 9, Note 10, Note 10+, Note 20, Note 20 Ultra, Z Flip 3, Z Flip 4, Z Flip 5, Z Flip 6, Z Fold 3, Z Fold 4, Z Fold 5, Z Fold 6").map(m => 'Galaxy ' + m);
+const MODELES = {
+'Téléphone portable|Apple': iph, 'Téléphone portable|Samsung': gs,
+'Téléphone portable|Google': L("Pixel 3, Pixel 4a, Pixel 5, Pixel 5a, Pixel 6, Pixel 6a, Pixel 6 Pro, Pixel 7, Pixel 7a, Pixel 7 Pro, Pixel 8, Pixel 8a, Pixel 8 Pro, Pixel 9, Pixel 9 Pro, Pixel 9 Pro XL, Pixel 9a, Pixel 10, Pixel 10 Pro"),
+'Téléphone portable|Xiaomi': L("Redmi 12, Redmi 13, Redmi Note 10, Redmi Note 10 Pro, Redmi Note 11, Redmi Note 11 Pro, Redmi Note 12, Redmi Note 12 Pro, Redmi Note 13, Redmi Note 13 Pro, Redmi Note 14, Redmi Note 14 Pro, POCO X5 Pro, POCO X6, POCO X6 Pro, POCO F5, POCO F6, Mi 11, Xiaomi 12, Xiaomi 13, Xiaomi 13T, Xiaomi 14, Xiaomi 14T"),
+'Téléphone portable|OnePlus': L("OnePlus 8, OnePlus 9, OnePlus 9 Pro, OnePlus 10 Pro, OnePlus 11, OnePlus 12, OnePlus 13, Nord, Nord 2, Nord CE 3, Nord 4"),
+'Téléphone portable|Huawei': L("P30, P30 Pro, P40, P40 Pro, Mate 20 Pro, Mate 30 Pro, Nova 9, Nova 11"),
+'Téléphone portable|Motorola': L("Moto G14, Moto G54, Moto G84, Edge 30, Edge 40, Edge 50, Razr 40, Razr 50"),
+'Tablette|Apple': L("iPad (6e génération), iPad (7e génération), iPad (8e génération), iPad (9e génération), iPad (10e génération), iPad mini 5, iPad mini 6, iPad mini 7, iPad Air 3, iPad Air 4, iPad Air 5, iPad Air M2, iPad Pro 11\" (2018), iPad Pro 11\" (2020), iPad Pro 11\" (2021), iPad Pro 11\" M2, iPad Pro 11\" M4, iPad Pro 12,9\" (2018), iPad Pro 12,9\" (2020), iPad Pro 12,9\" (2021), iPad Pro 12,9\" M2, iPad Pro 13\" M4"),
+'Tablette|Samsung': L("Galaxy Tab A7 Lite, Galaxy Tab A8, Galaxy Tab A9, Galaxy Tab A9+, Galaxy Tab S6 Lite, Galaxy Tab S7, Galaxy Tab S7 FE, Galaxy Tab S8, Galaxy Tab S9, Galaxy Tab S9 FE, Galaxy Tab S10"),
+'Montre connectée|Apple': L("Apple Watch Series 3, Apple Watch Series 4, Apple Watch Series 5, Apple Watch SE, Apple Watch Series 6, Apple Watch Series 7, Apple Watch Series 8, Apple Watch SE (2022), Apple Watch Series 9, Apple Watch Series 10, Apple Watch Ultra, Apple Watch Ultra 2"),
+'Montre connectée|Samsung': L("Galaxy Watch 3, Galaxy Watch 4, Galaxy Watch 5, Galaxy Watch 5 Pro, Galaxy Watch 6, Galaxy Watch 6 Classic, Galaxy Watch 7, Galaxy Watch Ultra"),
+'Montre connectée|Garmin': L("Forerunner 245, Forerunner 255, Forerunner 265, Forerunner 955, Forerunner 965, Fenix 6, Fenix 7, Venu 2, Venu 3, Instinct 2, Vivoactive 4, Vivoactive 5"),
+'Ordinateur Apple (Mac)|Apple': L("MacBook Air M1, MacBook Air M2, MacBook Air M3, MacBook Air M4, MacBook Pro 13\" M1, MacBook Pro 13\" M2, MacBook Pro 14\" M1 Pro, MacBook Pro 14\" M2 Pro, MacBook Pro 14\" M3, MacBook Pro 14\" M4, MacBook Pro 16\" M1 Pro, MacBook Pro 16\" M2 Pro, MacBook Pro 16\" M3 Pro, MacBook Pro 16\" M4 Pro, MacBook (Intel), iMac 24\" M1, iMac 24\" M3, iMac 24\" M4, Mac mini M1, Mac mini M2, Mac mini M4, Mac Studio"),
+'PC portable|Asus': L("ROG Strix G15, ROG Strix G16, ROG Zephyrus G14, ROG Zephyrus G16, TUF Gaming A15, TUF Gaming F15, Vivobook 15, Vivobook S 15, Zenbook 14, ProArt"),
+'PC portable|Acer': L("Aspire 3, Aspire 5, Nitro 5, Nitro V, Predator Helios 300, Predator Helios Neo, Swift 3, Swift Go"),
+'PC portable|MSI': L("Katana, Cyborg 15, Thin GF63, Raider, Stealth, Titan, Modern 14"),
+'PC portable|Lenovo': L("IdeaPad 3, IdeaPad Slim 5, Legion 5, Legion 5 Pro, Legion 7, LOQ, ThinkPad T14, ThinkPad X1 Carbon, ThinkPad E14, Yoga Slim 7"),
+'PC portable|HP': L("Pavilion, Victus, Omen, Envy, Spectre, EliteBook, ProBook, 15s"),
+'PC portable|Dell': L("XPS 13, XPS 15, Inspiron 15, G15, Latitude 5420, Latitude 7420, Alienware m16"),
+'PC portable|Microsoft': L("Surface Laptop 3, Surface Laptop 4, Surface Laptop 5, Surface Laptop Go, Surface Pro 7, Surface Pro 8, Surface Pro 9"),
+'PC portable|Razer': L("Blade 14, Blade 15, Blade 16, Blade 17"),
+'Carte graphique|NVIDIA': L("GTX 1050 Ti, GTX 1060, GTX 1650, GTX 1660 Super, RTX 2060, RTX 2070 Super, RTX 2080 Ti, RTX 3050, RTX 3060, RTX 3060 Ti, RTX 3070, RTX 3070 Ti, RTX 3080, RTX 3090, RTX 4060, RTX 4060 Ti, RTX 4070, RTX 4070 Super, RTX 4070 Ti, RTX 4080, RTX 4090, RTX 5060, RTX 5070, RTX 5070 Ti, RTX 5080, RTX 5090"),
+'Carte graphique|AMD': L("RX 580, RX 5600 XT, RX 5700 XT, RX 6600, RX 6600 XT, RX 6700 XT, RX 6800, RX 6800 XT, RX 6900 XT, RX 7600, RX 7700 XT, RX 7800 XT, RX 7900 XT, RX 7900 XTX, RX 9060 XT, RX 9070, RX 9070 XT"),
+'Processeur|Intel': L("Core i5-9400F, Core i5-10400F, Core i5-11400F, Core i5-12400F, Core i5-13400F, Core i5-14400F, Core i7-9700K, Core i7-10700K, Core i7-12700K, Core i7-13700K, Core i7-14700K, Core i9-9900K, Core i9-12900K, Core i9-13900K, Core i9-14900K, Core Ultra 5 245K, Core Ultra 7 265K, Core Ultra 9 285K"),
+'Processeur|AMD': L("Ryzen 5 2600, Ryzen 5 3600, Ryzen 5 5600, Ryzen 5 5600X, Ryzen 5 7600, Ryzen 5 7600X, Ryzen 7 3700X, Ryzen 7 5700X, Ryzen 7 5800X, Ryzen 7 5800X3D, Ryzen 7 7700X, Ryzen 7 7800X3D, Ryzen 7 9700X, Ryzen 7 9800X3D, Ryzen 9 5900X, Ryzen 9 5950X, Ryzen 9 7900X, Ryzen 9 7950X, Ryzen 9 9950X"),
+'Console de salon|Sony': L("PlayStation 3, PlayStation 4, PlayStation 4 Slim, PlayStation 4 Pro, PlayStation 5, PlayStation 5 Slim, PlayStation 5 Pro"),
+'Console de salon|Microsoft': L("Xbox 360, Xbox One, Xbox One S, Xbox One X, Xbox Series S, Xbox Series X"),
+'Console de salon|Nintendo': L("Wii, Wii U, Switch, Switch OLED, Switch 2"),
+'Console portable|Nintendo': L("Game Boy Advance, DS, DS Lite, DSi, 3DS, 2DS, New 3DS XL, Switch Lite, Switch (portable), Switch OLED"),
+'Console portable|Sony': L("PSP, PS Vita, PlayStation Portal"),
+'Console portable|Valve': L("Steam Deck LCD, Steam Deck OLED"),
+'Console portable|Asus': L("ROG Ally, ROG Ally X"), 'Console portable|Lenovo': L("Legion Go"),
+'Manette|Sony': L("DualShock 4, DualSense, DualSense Edge"), 'Manette|Microsoft': L("Xbox One, Xbox Series, Elite Series 2"), 'Manette|Nintendo': L("Joy-Con, Switch Pro Controller"),
+'Casque audio|Sony': L("WH-1000XM3, WH-1000XM4, WH-1000XM5, WH-1000XM6, WH-CH520, WH-CH720N, MDR-7506"),
+'Casque audio|Bose': L("QuietComfort 35 II, QuietComfort 45, QuietComfort Ultra, Noise Cancelling 700"),
+'Casque audio|Apple': L("AirPods Max"), 'Casque audio|Beats': L("Studio3, Studio Pro, Solo3, Solo 4, Solo Pro"),
+'Casque audio|Sennheiser': L("Momentum 3, Momentum 4, HD 599, HD 650, HD 560S, Accentum"),
+'Écouteurs sans fil|Apple': L("AirPods (2e génération), AirPods (3e génération), AirPods 4, AirPods Pro, AirPods Pro 2, AirPods Pro 3"),
+'Écouteurs sans fil|Samsung': L("Galaxy Buds, Galaxy Buds+, Galaxy Buds Live, Galaxy Buds2, Galaxy Buds2 Pro, Galaxy Buds3, Galaxy Buds3 Pro"),
+'Écouteurs sans fil|Sony': L("WF-1000XM3, WF-1000XM4, WF-1000XM5, LinkBuds S"), 'Écouteurs sans fil|Bose': L("QuietComfort Earbuds, QuietComfort Earbuds II, QuietComfort Ultra Earbuds"),
+'Appareil photo reflex|Canon': L("EOS 2000D, EOS 250D, EOS 800D, EOS 90D, EOS 6D Mark II, EOS 5D Mark IV, EOS 1300D"),
+'Appareil photo reflex|Nikon': L("D3500, D5600, D7500, D750, D850"),
+'Appareil photo hybride|Sony': L("Alpha 6000, Alpha 6100, Alpha 6400, Alpha 6600, Alpha 7 II, Alpha 7 III, Alpha 7 IV, Alpha 7C, ZV-E10, ZV-1"),
+'Appareil photo hybride|Canon': L("EOS M50, EOS R50, EOS R10, EOS R7, EOS RP, EOS R6, EOS R6 Mark II, EOS R5"),
+'Appareil photo hybride|Nikon': L("Z30, Z50, Z5, Z6, Z6 II, Z7 II, Zf"),
+'Appareil photo hybride|Fujifilm': L("X-T30, X-T30 II, X-T4, X-T5, X-S10, X-S20, X-E4, X100V, X100VI"),
+'Caméra d\'action|GoPro': L("Hero 7 Black, Hero 8 Black, Hero 9 Black, Hero 10 Black, Hero 11 Black, Hero 12 Black, Hero 13 Black"),
+'Caméra d\'action|DJI': L("Osmo Action 3, Osmo Action 4, Osmo Action 5 Pro, Pocket 2, Osmo Pocket 3"),
+'Drone|DJI': L("Mini 2, Mini 3, Mini 3 Pro, Mini 4 Pro, Mini 5 Pro, Air 2S, Air 3, Mavic 3, Mavic Air 2, Neo"),
+'Aspirateur|Dyson': L("V7, V8, V10, V11, V12 Detect Slim, V15 Detect, Gen5detect"),
+'Sèche-cheveux|Dyson': L("Supersonic HD01, Supersonic HD03, Supersonic HD07, Supersonic HD08, Supersonic HD15"),
+'Aspirateur robot|Roborock': L("Q7, Q Revo, S7, S8, S8 Pro Ultra, Qrevo Master"), 'Aspirateur robot|iRobot': L("Roomba 692, Roomba i3, Roomba i7, Roomba j7, Roomba Combo j9+"),
+'Trottinette électrique|Xiaomi': L("Mi 1S, Essential, Pro 2, Mi 3, Electric Scooter 4, Electric Scooter 4 Pro"),
+'Trottinette électrique|Segway-Ninebot': L("Max G30, Max G2, F40, F2 Pro, KickScooter P65"),
+'Guitare électrique|Fender': L("Stratocaster, Telecaster, Jazzmaster, Jaguar, Mustang"), 'Guitare électrique|Gibson': L("Les Paul, SG, ES-335, Flying V"), 'Guitare électrique|Ibanez': L("RG, S, AZ, Talman"),
+'Sneakers / baskets|Nike': L("Air Force 1, Air Max 1, Air Max 90, Air Max 95, Air Max 97, Air Max Plus (TN), Air Max 270, Dunk Low, Dunk High, Blazer Mid '77, Cortez, Vomero 5, P-6000, Pegasus, Air Huarache, Air Presto"),
+'Sneakers / baskets|Jordan': L("Air Jordan 1 Low, Air Jordan 1 Mid, Air Jordan 1 High, Air Jordan 3, Air Jordan 4, Air Jordan 5, Air Jordan 6, Air Jordan 11, Air Jordan 12, Air Jordan 13"),
+'Sneakers / baskets|Adidas': L("Samba OG, Gazelle, Gazelle Indoor, Campus 00s, Superstar, Stan Smith, Forum Low, Handball Spezial, Spezial, Ultraboost, NMD R1, Ozweego, Adizero, Taekwondo, Adimatic"),
+'Sneakers / baskets|Yeezy': L("Yeezy Boost 350 V2, Yeezy Boost 700, Yeezy 500, Yeezy 380, Yeezy Foam Runner, Yeezy Slide"),
+'Sneakers / baskets|New Balance': L("327, 480, 530, 550, 574, 740, 990v5, 990v6, 1000, 1906R, 2002R, 9060"),
+'Sneakers / baskets|Converse': L("Chuck Taylor All Star, Chuck 70, One Star, Run Star Hike"),
+'Sneakers / baskets|Vans': L("Old Skool, Sk8-Hi, Authentic, Era, Slip-On, Knu Skool"),
+'Sneakers / baskets|Puma': L("Suede, Speedcat, Palermo, RS-X, Slipstream, Clyde, Mayze"),
+'Sneakers / baskets|Asics': L("Gel-Kayano 14, Gel-1130, Gel-NYC, Gel-Lyte III, Gel-Nimbus, Gel-Cumulus, Novablast"),
+'Sneakers / baskets|Salomon': L("XT-6, XT-4, Speedcross, ACS Pro, XA Pro 3D"),
+'Sneakers / baskets|Reebok': L("Classic Leather, Club C 85, Instapump Fury, Question Mid"),
+'Sneakers / baskets|Hoka': L("Clifton, Bondi, Speedgoat, Mach"), 'Sneakers / baskets|On Running': L("Cloud, Cloudmonster, Cloudnova, Cloudswift"),
+'Chaussures de running|Nike': L("Pegasus, Vomero, Invincible, Structure, Vaporfly, Alphafly"),
+'Chaussures de running|Asics': L("Gel-Kayano, Gel-Nimbus, Gel-Cumulus, Novablast, Metaspeed"), 'Chaussures de running|Hoka': L("Clifton, Bondi, Mach, Speedgoat, Arahi"),
+'Bottes|Timberland': L("6-Inch Premium Boot, Roll Top"), 'Bottines|Dr. Martens': L("1460, 1461, Jadon, 2976 Chelsea"), 'Bottes|UGG': L("Classic Mini, Classic Short, Classic Tall, Tasman, Tazz"),
+'Sandales|Birkenstock': L("Arizona, Gizeh, Madrid"), 'Claquettes|Birkenstock': L("Boston, Arizona"), 'Tongs|Crocs': L("Classic Clog")
+};
 const sectionDe = it => Object.keys(ART).find(k => ART[k].includes(it)) || null;
-const marquesDe = it => { const k = sectionDe(it); return k ? MARQUES[k] : [...new Set(Object.values(MARQUES).flat())].sort((a, b) => a.localeCompare(b, 'fr')); };
+const marquesDe = it => {
+  if (MARQUES_ARTICLE[it]) return MARQUES_ARTICLE[it];
+  const k = sectionDe(it);
+  return k ? MARQUES[k] : [...new Set(Object.values(MARQUES).flat())].sort((a, b) => a.localeCompare(b, 'fr'));
+};
+const modelesDe = (it, br) => (it && br && MODELES[it + '|' + br]) || null;
+const nomAuto = d => [d.brand, d.model || d.item].filter(Boolean).join(' ').replace(/^(\S+) \1\b/i, '$1');
 const STOCKS = ['Inconnu', '64 Go', '128 Go', '256 Go', '512 Go'];
 
 const DEFAULT_SET = { ref: 100, low: 80, high: 120, marge: 30, frais: 0 };
@@ -316,7 +424,8 @@ const TIPS = {
   name: "Le nom de l'article, par exemple « iPhone 15 noir, vitre cassée ».",
   platform: "Le site où tu as trouvé l'annonce.",
   item: "Le type d'objet. Il classe l'offre et limite la liste des marques à celles qui existent pour cet objet.",
-  brand: "La marque de l'objet. Laisse vide si tu ne la connais pas.",
+  brand: "La marque de l'objet. La liste dépend du type d'article. Tu peux aussi écrire une marque qui n'y est pas.",
+  model: "Le modèle précis. Il apparaît seulement quand il existe une liste pour cet article et cette marque.",
   stock: "La capacité de stockage. Elle change beaucoup le prix de revente. Vérifie-la dans Réglages > Général > Informations.",
   condition: "Ce qui doit être vrai pour que l'offre tienne, par exemple « iCloud retiré par le vendeur ».",
   V: "Le prix affiché sur l'annonce, avant négociation.",
@@ -516,7 +625,7 @@ function renderSettings() {
 
 /* ================= Zone principale ================= */
 const RANK = { achat: 0, encours: 1, vente: 2 };
-const PAST_FIELDS = ['item', 'brand', 'name', 'platform', 'stock', 'date', 'condition', 'V', 'P', 'port'];
+const PAST_FIELDS = ['item', 'brand', 'model', 'name', 'platform', 'stock', 'date', 'condition', 'V', 'P', 'port'];
 const editingPast = new Set(), pastDraft = {};
 const pastLocked = (d, from) => RANK[d.stage] > RANK[from] && !editingPast.has(d.id);
 function fieldHtml(d, label, f, type = 'text', opts = {}) {
@@ -524,8 +633,8 @@ function fieldHtml(d, label, f, type = 'text', opts = {}) {
   const ro = opts.ro ? 'readonly class="ro"' : '';
   const dis = (isLocked(d) || opts.off || (opts.from && pastLocked(d, opts.from))) ? 'disabled' : '';
   const span = opts.span2 ? 'span2' : '';
-  const inner = opts.groups
-    ? `<select data-f="${f}" ${dis}><option value="">${esc(opts.vide || 'Non précisé')}</option>${Object.entries(opts.groups).map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(o => `<option value="${esc(o)}" ${o === d[f] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</optgroup>`).join('')}</select>`
+  const inner = opts.list
+    ? `<input type="text" class="combo" data-f="${f}" list="dl_${f}" value="${esc(d[f] || '')}" placeholder="${esc(opts.placeholder || '')}" autocomplete="off" ${dis}><datalist id="dl_${f}">${opts.list.map(o => `<option value="${esc(o)}"></option>`).join('')}</datalist>`
     : opts.select
     ? `<select data-f="${f}" ${dis}>${opts.select.map(o => `<option value="${esc(o)}" ${o === (d[f] || '') ? 'selected' : ''}>${o === '' ? 'Non précisée' : esc(o)}</option>`).join('')}</select>`
     : `<input type="${type}" data-f="${f}" value="${esc(opts.value ?? d[f])}" ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} ${ro} ${dis} ${opts.placeholder ? `placeholder="${esc(opts.placeholder)}"` : ''}>`;
@@ -571,8 +680,9 @@ function renderMain() {
       <section class="card">
         <h2>1. L'article</h2>
         <div class="fields">
-          ${fieldHtml(d, "Type d'article", 'item', 'text', { groups: ART, vide: 'Choisir un article…', from: 'achat' })}
-          ${fieldHtml(d, 'Marque', 'brand', 'text', { select: ['', ...marquesDe(d.item)], from: 'achat' })}
+          ${fieldHtml(d, "Type d'article", 'item', 'text', { list: Object.values(ART).flat(), placeholder: 'Écris ou choisis (ex. Téléphone portable)', from: 'achat' })}
+          ${fieldHtml(d, 'Marque', 'brand', 'text', { list: marquesDe(d.item), placeholder: 'Écris ou choisis (ex. Samsung)', from: 'achat' })}
+          ${modelesDe(d.item, d.brand) ? fieldHtml(d, 'Modèle', 'model', 'text', { list: modelesDe(d.item, d.brand), placeholder: 'Écris ou choisis (ex. Galaxy S23)', span2: true, from: 'achat' }) : ''}
           ${fieldHtml(d, "Nom de l'article", 'name', 'text', { span2: true, from: 'achat' })}
           ${fieldHtml(d, 'Plateforme', 'platform', 'text', { select: PLATFORMS, from: 'achat' })}
           ${fieldHtml(d, 'Stockage', 'stock', 'text', { select: STOCKS, from: 'achat' })}
@@ -920,15 +1030,27 @@ function onEdit(e) {
   const d = current();
   const t = e.target;
   if (!d || isLocked(d)) return;
+  if (['item', 'brand', 'model'].includes(t.dataset.f)) {
+    // Menus à saisie libre : on ne valide qu'au choix dans la liste ou en quittant la case, pour ne pas perdre le curseur.
+    const choisi = e.type === 'change' || !e.inputType || e.inputType === 'insertReplacementText';
+    if (!choisi) return;
+    const f = t.dataset.f, v = t.value.trim(), avant = nomAuto(d);
+    if (d[f] === v) return;
+    d[f] = v;
+    if (f === 'item') {
+      const l = marquesDe(v);
+      if (l.length === 1) d.brand = l[0]; else if (d.brand && !l.includes(d.brand)) d.brand = '';
+    }
+    if ((f === 'item' || f === 'brand') && d.model && !(modelesDe(d.item, d.brand) || []).includes(d.model)) d.model = '';
+    if (!String(d.name || '').trim() || d.name === avant) d.name = nomAuto(d);
+    saveDeals(); renderMain();
+    return;
+  }
   if (t.dataset.f) {
     d[t.dataset.f] = t.value;
     saveDeals();
     if (t.dataset.f === 'name') { const h = $('title'); if (h) h.textContent = t.value || 'Nouvelle offre'; }
-    if (t.dataset.f === 'item') {
-      if (d.brand && !marquesDe(d.item).includes(d.brand)) d.brand = '';
-      if (!String(d.name || '').trim() && d.item) d.name = d.item;
-      saveDeals(); renderMain();
-    } else if (t.dataset.f === 'platform' || t.dataset.f === 'stock') renderMain();
+    if (t.dataset.f === 'platform' || t.dataset.f === 'stock') renderMain();
     else refreshAll();
   } else if (t.dataset.pf) {
     const part = d.parts[+t.dataset.p];
@@ -942,6 +1064,18 @@ function onEdit(e) {
 main.addEventListener('input', onEdit);
 main.addEventListener('change', onEdit);
 
+main.addEventListener('focusin', e => {
+  const t = e.target;
+  if (!t.classList || !t.classList.contains('combo') || t.disabled) return;
+  t.dataset.old = t.value; t.placeholder = t.value || t.placeholder; t.value = '';
+});
+main.addEventListener('focusout', e => {
+  const t = e.target;
+  if (t.classList && t.classList.contains('combo') && t.dataset.old !== undefined) {
+    if (t.value === '') t.value = t.dataset.old;
+    delete t.dataset.old;
+  }
+});
 main.addEventListener('focusout', e => {
   const t = e.target;
   if (t.dataset.pf !== 'name') return;
