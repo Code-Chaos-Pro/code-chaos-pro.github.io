@@ -63,6 +63,14 @@ if (!/bot|crawl|spider/i.test(navigator.userAgent)) compte.then(() => compter(l.
 function historique() { if (session) ecrireTable('historique?on_conflict=compte,logiciel', { logiciel: l.id, vu: new Date().toISOString() }, ',resolution=merge-duplicates').catch(() => { }); }
 historique();
 document.addEventListener('compte', historique);
+// En construction : le bouton est grisé pour tout le monde, sauf pour les comptes administrateurs.
+const boutonOuvrir = () => {
+  const b = document.getElementById('ouvrir');
+  if (session?.dev) { b.href = '/web/margetrack/'; b.textContent = "Ouvrir le site (administrateur)"; b.removeAttribute('aria-disabled'); }
+  else { b.removeAttribute('href'); b.textContent = "En construction"; b.setAttribute('aria-disabled', 'true'); }
+};
+compte.then(boutonOuvrir);
+document.addEventListener('compte', boutonOuvrir);
 sectionAvis(l.id);
 suivre('logiciel:' + l.id, false);
 const relireCompteurs = regrouper(montrerCompteurs, 800);
