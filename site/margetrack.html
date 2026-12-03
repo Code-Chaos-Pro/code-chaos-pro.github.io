@@ -26,7 +26,7 @@
     <img src="/images/margetrack.png" alt="" width="72" height="72">
     <div class="titre" id="titre"><h1>MargeTrack</h1></div>
     <p>Suivez vos achats-reventes de A à Z : calculez le prix maximum à ne pas dépasser, notez vos frais et voyez vos gains sur un graphique.</p>
-    <a class="bouton" id="ouvrir" aria-disabled="true">En construction</a>
+    <a class="bouton" id="ouvrir" href="/web/margetrack/">Ouvrir MargeTrack</a>
     <dl class="fiche" id="fiche"></dl>
     <p class="doux">Gratuit. Sans compte, vos données restent dans votre navigateur. Connecté, elles sont aussi enregistrées sur votre compte pour les retrouver sur tous vos appareils.</p>
   </div>
@@ -63,20 +63,6 @@ if (!/bot|crawl|spider/i.test(navigator.userAgent)) compte.then(() => compter(l.
 function historique() { if (session) ecrireTable('historique?on_conflict=compte,logiciel', { logiciel: l.id, vu: new Date().toISOString() }, ',resolution=merge-duplicates').catch(() => { }); }
 historique();
 document.addEventListener('compte', historique);
-// En construction : le bouton est grisé pour tout le monde, sauf pour les comptes administrateurs.
-let peutOuvrir = false;
-const boutonOuvrir = () => {
-  const b = document.getElementById('ouvrir');
-  if (peutOuvrir || session?.dev) { b.href = '/web/margetrack/'; b.textContent = "Ouvrir le site (administrateur)"; b.removeAttribute('aria-disabled'); }
-  else { b.removeAttribute('href'); b.textContent = "En construction"; b.setAttribute('aria-disabled', 'true'); }
-};
-async function verifierDroits() {
-  peutOuvrir = false;
-  if (session) try { const r = await rpc('mes_droits', {}); peutOuvrir = !!(r.createur || (r.droits || []).includes('acces_sites')); } catch { }
-  boutonOuvrir();
-}
-compte.then(verifierDroits);
-document.addEventListener('compte', verifierDroits);
 sectionAvis(l.id);
 suivre('logiciel:' + l.id, false);
 const relireCompteurs = regrouper(montrerCompteurs, 800);
