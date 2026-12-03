@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<script src="/logiciels.js?19"></script>
+<script src="/compte.js?7"></script>
+</head><body>
+<script>
+// Pont entre MargeTrack et le compte du site (compte.js). Aucune donnée n'est lue ailleurs que dans la ligne du compte connecté.
+const TABLE = 'margetrack_donnees';
+const dire = m => parent.postMessage({ mt: 1, ...m }, location.origin);
+const etat = () => dire({ evt: 'etat', connecte: !!session, dev: !!session?.dev });
+compte.then(etat);
+document.addEventListener('compte', etat);
+addEventListener('message', async e => {
+  if (e.origin !== location.origin || e.source !== parent || !e.data?.mt || !e.data.op) return;
+  const { id, op, donnees } = e.data;
+  if (op === 'etat') return etat();
+  try {
+    if (!session) throw new Error('hors compte');
+    let data = null;
+    if (op === 'lire') data = (await lireTable(`${TABLE}?select=donnees,maj`))[0] || null;
+    else if (op === 'ecrire') await ecrireTable(`${TABLE}?on_conflict=compte`, { compte: session.id, donnees, maj: new Date().toISOString() }, ',resolution=merge-duplicates');
+    else if (op === 'supprimer') await appel(`/rest/v1/${TABLE}?compte=eq.${session.id}`, undefined, {}, 'DELETE');
+    dire({ id, ok: true, data });
+  } catch (x) { dire({ id, ok: false, erreur: String(x.message || x).slice(0, 200) }); }
+});
+</script>
+</body></html>

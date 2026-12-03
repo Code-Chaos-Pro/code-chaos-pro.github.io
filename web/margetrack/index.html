@@ -6,15 +6,9 @@
 <title>MargeTrack</title>
 <style id="garde">html{visibility:hidden}</style>
 <script>
-// Site en construction : seul le créateur l'ouvre. Pour tous les autres, la page 404 de l'hébergeur, comme une adresse qui n'existe pas.
-addEventListener('message', async e => {
-  if (e.origin !== location.origin) return;
-  if (e.data === 'ok') document.getElementById('garde')?.remove();
-  else if (e.data === 'non') {
-    const html = await fetch('/introuvable').then(r => r.text()).catch(() => '404');
-    document.open(); document.write(html); document.close();
-  }
-});
+// EN_CONSTRUCTION = true : seul le créateur ouvre le site, les autres voient la 404 de l'hébergeur. Mettre false à l'ouverture.
+const EN_CONSTRUCTION = true;
+if (!EN_CONSTRUCTION) document.getElementById('garde').remove();
 </script>
 
 <style>
@@ -117,6 +111,9 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .empty{text-align:center;color:var(--muted);padding:60px 20px}
 .empty h2{color:var(--text);margin:0 0 8px}
 .foot{margin-top:24px;display:flex;justify-content:flex-end}
+.syncbar{margin:0 16px 10px;font-size:12.5px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.syncbar a,.syncbar button{font:inherit;font-size:12.5px;color:var(--primary);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.syncbar .ok{color:var(--good)}
 .tabs{display:flex;gap:6px;padding:0 16px 12px}
 .tab{flex:1;font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--muted);padding:8px 6px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
 .tab span{font-size:12px;font-weight:500}
@@ -147,11 +144,12 @@ input:disabled,select:disabled{background:#f3f4f6;color:var(--muted);cursor:not-
 </style>
 </head>
 <body>
-<iframe src="/web/garde.html" hidden title=""></iframe>
+<iframe id="pont" src="/web/pont.html" hidden title=""></iframe>
 <div class="app">
 
   <aside class="side">
     <div class="brand">Achat-revente<small>Calculateur de rentabilité</small></div>
+    <div class="syncbar" id="sync"></div>
     <div class="tabs" id="tabs"></div>
     <div class="side-actions">
       <button class="btn btn-primary" id="newDeal">+ Nouvelle offre</button>
@@ -249,9 +247,9 @@ const visible = () => deals.filter(d => d.stage === tab);
 const isLocked = d => d.stage === 'vente';
 let selected = visible().length ? visible()[0].id : null;
 
-function saveDeals() { localStorage.setItem(DEALS_KEY, JSON.stringify(deals)); }
-function saveSettings() { localStorage.setItem(SET_KEY, JSON.stringify(settings)); }
-function saveCat() { localStorage.setItem(CAT_KEY, JSON.stringify(catalogue)); }
+function saveDeals() { localStorage.setItem(DEALS_KEY, JSON.stringify(deals)); sync.change(); }
+function saveSettings() { localStorage.setItem(SET_KEY, JSON.stringify(settings)); sync.change(); }
+function saveCat() { localStorage.setItem(CAT_KEY, JSON.stringify(catalogue)); sync.change(); }
 function current() { return deals.find(d => d.id === selected) || null; }
 
 /* ================= Calculs ================= */
@@ -927,6 +925,133 @@ $('csv').onclick = () => {
   a.download = 'achat-revente.csv';
   a.click();
 };
+
+
+/* ================= Synchronisation avec le compte ================= */
+// Sans compte : tout reste dans ce navigateur. Connecté : les données sont aussi enregistrées sur le compte,
+// et fusionnées (la modification la plus récente gagne, offre par offre ; une suppression est retenue).
+const META_KEY = 'margetrack-sync';
+const sync = (() => {
+  const meta = { tomb: {}, hashes: {}, setMaj: 0, setHash: '', catMaj: 0, catHash: '', ...load(META_KEY, {}) };
+  const hd = d => JSON.stringify({ ...d, maj: 0 });
+  let etat = 'hors', connecte = false, derniere = 0, occupe = false, encore = false, minuteur = null, attente = new Map(), n = 0;
+  const sauver = () => { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) { } };
+  // Au démarrage : on mémorise l'état actuel sans dater les offres (les offres jamais modifiées gardent maj = 0).
+  for (const d of deals) if (!(d.id in meta.hashes)) meta.hashes[d.id] = hd(d);
+  if (!meta.setHash) meta.setHash = JSON.stringify(settings);
+  if (!meta.catHash) meta.catHash = JSON.stringify(catalogue);
+  sauver();
+
+  // Repère ce qui a changé depuis la dernière sauvegarde.
+  function toucher() {
+    const now = Date.now(), ids = new Set();
+    for (const d of deals) {
+      ids.add(d.id);
+      const h = hd(d);
+      if (meta.hashes[d.id] !== h) { d.maj = now; meta.hashes[d.id] = h; delete meta.tomb[d.id]; }
+    }
+    for (const id of Object.keys(meta.hashes)) if (!ids.has(id)) { meta.tomb[id] = now; delete meta.hashes[id]; }
+    const sh = JSON.stringify(settings); if (sh !== meta.setHash) { meta.setHash = sh; meta.setMaj = now; }
+    const ch = JSON.stringify(catalogue); if (ch !== meta.catHash) { meta.catHash = ch; meta.catMaj = now; }
+    for (const [id, t] of Object.entries(meta.tomb)) if (t < now - 90 * 864e5) delete meta.tomb[id];
+    try { localStorage.setItem(DEALS_KEY, JSON.stringify(deals)); } catch (e) { }
+    sauver();
+  }
+  const local = () => ({ v: 1, deals, tomb: meta.tomb, settings, setMaj: meta.setMaj, catalogue, catMaj: meta.catMaj });
+
+  // Fusion de deux jeux de données. Renvoie le résultat.
+  function fusionner(a, b) {
+    const tomb = { ...(a.tomb || {}) };
+    for (const [id, t] of Object.entries(b.tomb || {})) tomb[id] = Math.max(tomb[id] || 0, t);
+    const par = new Map();
+    for (const d of [...(a.deals || []), ...(b.deals || [])]) {
+      const x = par.get(d.id);
+      if (!x || (d.maj || 0) > (x.maj || 0)) par.set(d.id, d);
+    }
+    const out = [];
+    for (const [id, d] of par) if (!((tomb[id] || 0) > (d.maj || 0))) out.push(d);
+    const rA = (a.setMaj || 0) >= (b.setMaj || 0), cA = (a.catMaj || 0) >= (b.catMaj || 0);
+    return { v: 1, deals: out, tomb, settings: rA ? a.settings : b.settings, setMaj: Math.max(a.setMaj || 0, b.setMaj || 0), catalogue: cA ? a.catalogue : b.catalogue, catMaj: Math.max(a.catMaj || 0, b.catMaj || 0) };
+  }
+  const meme = (a, b) => JSON.stringify([a.deals, a.settings, a.catalogue, a.tomb]) === JSON.stringify([b.deals, b.settings, b.catalogue, b.tomb]);
+
+  function appliquer(m) {
+    deals = m.deals;
+    deals.forEach(d => { if (!d.parts) d.parts = []; });
+    settings = { ...DEFAULT_SET, ...m.settings };
+    if (m.catalogue && Array.isArray(m.catalogue.categories)) catalogue = m.catalogue;
+    meta.tomb = m.tomb; meta.setMaj = m.setMaj; meta.catMaj = m.catMaj;
+    meta.hashes = {}; for (const d of deals) meta.hashes[d.id] = hd(d);
+    meta.setHash = JSON.stringify(settings); meta.catHash = JSON.stringify(catalogue);
+    localStorage.setItem(DEALS_KEY, JSON.stringify(deals)); localStorage.setItem(SET_KEY, JSON.stringify(settings)); localStorage.setItem(CAT_KEY, JSON.stringify(catalogue));
+    sauver();
+    if (!deals.some(d => d.id === selected)) selected = visible().length ? visible()[0].id : null;
+    renderSettings(); renderList(); renderMain();
+  }
+
+  // Appels vers le pont (compte du site).
+  function pont(op, donnees) {
+    return new Promise((ok, ko) => {
+      const id = ++n, t = setTimeout(() => { attente.delete(id); ko(new Error('délai dépassé')); }, 15000);
+      attente.set(id, { ok, ko, t });
+      $('pont').contentWindow.postMessage({ mt: 1, id, op, donnees }, location.origin);
+    });
+  }
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || e.source !== $('pont').contentWindow || !e.data?.mt) return;
+    const m = e.data;
+    if (m.evt === 'etat') {
+      if (EN_CONSTRUCTION) {
+        if (m.dev) document.getElementById('garde')?.remove();
+        else return fetch('/introuvable').then(r => r.text()).catch(() => '404').then(h => { document.open(); document.write(h); document.close(); });
+      }
+      const avant = connecte; connecte = m.connecte;
+      if (connecte && !avant) synchroniser(); else if (!connecte) { etat = 'hors'; afficher(); }
+    } else if (m.id && attente.has(m.id)) {
+      const w = attente.get(m.id); attente.delete(m.id); clearTimeout(w.t);
+      m.ok ? w.ok(m.data) : w.ko(new Error(m.erreur));
+    }
+  });
+
+  // Lire le compte, fusionner, remettre à jour l'écran si besoin, puis écrire si le compte n'a pas le résultat.
+  async function synchroniser() {
+    if (!connecte) return;
+    if (occupe) { encore = true; return; }
+    occupe = true; etat = 'cours'; afficher();
+    try {
+      toucher();
+      const ligne = await pont('lire');
+      const distant = ligne?.donnees && ligne.donnees.v === 1 ? ligne.donnees : null;
+      const m = distant ? fusionner(local(), distant) : local();
+      if (!meme(m, local())) appliquer(m);
+      if (!distant || !meme(m, distant)) await pont('ecrire', m);
+      etat = 'ok'; derniere = Date.now();
+    } catch (x) { etat = 'erreur'; }
+    occupe = false; afficher();
+    if (encore) { encore = false; programmer(); }
+  }
+  const programmer = () => { clearTimeout(minuteur); minuteur = setTimeout(synchroniser, 2500); };
+
+  function afficher() {
+    const z = $('sync'); if (!z) return;
+    if (!connecte) { z.innerHTML = `Données sur cet appareil seulement. <a href="/compte">Se connecter pour les retrouver partout</a>`; return; }
+    const txt = { cours: 'Synchronisation…', ok: '<span class="ok">✓ Synchronisé</span>', erreur: 'Hors connexion : sera renvoyé plus tard.', hors: '' }[etat] || '';
+    z.innerHTML = `${txt} <button type="button" id="syncDel">Supprimer mes données en ligne</button>`;
+    $('syncDel').onclick = async () => {
+      const r = await dialog({ title: 'Supprimer vos données en ligne ?', text: 'Vos offres enregistrées sur votre compte seront effacées. Les données de cet appareil restent ici.', ok: 'Supprimer', cancel: 'Annuler' });
+      if (!r) return;
+      try { await pont('supprimer'); etat = 'ok'; await dialog({ title: 'Données en ligne supprimées', text: 'Elles seront renvoyées à la prochaine modification, tant que vous êtes connecté.', ok: 'OK', cancel: null }); }
+      catch (x) { etat = 'erreur'; }
+      afficher();
+    };
+  }
+  addEventListener('online', () => connecte && programmer());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && connecte && Date.now() - derniere > 30000) synchroniser(); });
+  setInterval(() => { if (!document.hidden && connecte && Date.now() - derniere > 60000) synchroniser(); }, 30000);
+  afficher();
+  $('pont').contentWindow?.postMessage({ mt: 1, op: 'etat' }, location.origin);
+  return { change() { toucher(); if (connecte) programmer(); }, maintenant: synchroniser };
+})();
 
 /* ================= Démarrage ================= */
 saveDeals();
