@@ -312,3 +312,12 @@ function boutonCompte() {
   montrer();
   return zone;
 }
+
+// Ctrl + Entrée envoie le formulaire où l'on écrit, partout sur le site (demande de SkyFeeze).
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.repeat) return;
+  const f = e.target.closest?.('form'), envoi = f?.querySelector('button:not([type=button])');
+  if (!f || envoi?.disabled) return;
+  e.preventDefault();
+  f.requestSubmit();
+});
