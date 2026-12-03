@@ -1,6 +1,6 @@
 -- Rôles : nom, couleur, logos, badge affiché ou non, droits. Les comptes reçoivent un ou plusieurs rôles.
 -- À exécuter une fois dans Supabase (SQL Editor). Peut être relancé sans risque.
--- Suppose que public.profils a les colonnes id (= auth.users.id), pseudo et dev (créateur).
+-- Suppose que public.profils a les colonnes id (= auth.users.id) et pseudo, et que mon_profil() renvoie « dev ».
 
 create table if not exists public.roles (
   id       uuid primary key default gen_random_uuid(),
@@ -20,10 +20,12 @@ alter table public.roles enable row level security;
 alter table public.roles_comptes enable row level security;
 revoke all on public.roles, public.roles_comptes from anon, authenticated; -- tout passe par les fonctions ci-dessous
 
+-- Le statut de créateur vient de mon_profil() (la colonne « dev » qu'utilise le site), pas d'une colonne de profils.
 create or replace function public.est_createur() returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.profils where id = (select auth.uid()) and dev)
-$$;
+language plpgsql security definer set search_path = public as $$
+begin
+  return coalesce((select m.dev from public.mon_profil() m limit 1), false);
+end $$;
 
 create or replace function public.a_droit(le_droit text) returns boolean
 language sql stable security definer set search_path = public as $$

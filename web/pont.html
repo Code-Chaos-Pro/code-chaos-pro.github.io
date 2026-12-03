@@ -1,31 +1,50 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/style.css?22">
+<script>
+// Quel compte MargeTrack utilise-t-il ? Celui du site, ou un autre compte retenu seulement ici (clé « session-margetrack »).
+const mtParams = new URLSearchParams(location.search);
+let mtChoix = 'site';
+try { mtChoix = localStorage.getItem('margetrack-compte') === 'autre' ? 'autre' : 'site'; } catch { }
+if (mtParams.has('connexion')) { mtChoix = 'autre'; try { localStorage.setItem('margetrack-compte', 'autre'); } catch { } }
+if (mtParams.has('site')) mtChoix = 'site'; // le contrôle d'accès suit toujours le compte du site
+window.cleSession = mtChoix === 'autre' ? 'session-margetrack' : 'session';
+</script>
 <script src="/logiciels.js?19"></script>
 <script src="/compte.js?7"></script>
 </head><body>
 <script>
-// Pont entre MargeTrack et le compte du site (compte.js). Aucune donnée n'est lue ailleurs que dans la ligne du compte connecté.
+// Pont entre MargeTrack et un compte du site. Seule la ligne du compte connecté est lue ou écrite.
 const TABLE = 'margetrack_donnees';
 const dire = m => parent.postMessage({ mt: 1, ...m }, location.origin);
 const etat = async () => {
   let sites = !!session?.dev;
   if (session && !sites) try { const r = await rpc('mes_droits', {}); sites = !!(r.createur || (r.droits || []).includes('acces_sites')); } catch { }
-  dire({ evt: 'etat', connecte: !!session, dev: !!session?.dev, sites });
+  dire({ evt: 'etat', connecte: !!session, dev: !!session?.dev, sites, id: session?.id || null, pseudo: session?.pseudo || '', source: window.cleSession === 'session' ? 'site' : 'autre' });
 };
-compte.then(etat);
-document.addEventListener('compte', etat);
-addEventListener('message', async e => {
-  if (e.origin !== location.origin || e.source !== parent || !e.data?.mt || !e.data.op) return;
-  const { id, op, donnees } = e.data;
-  if (op === 'etat') return etat();
-  try {
-    if (!session) throw new Error('hors compte');
-    let data = null;
-    if (op === 'lire') data = (await lireTable(`${TABLE}?select=donnees,maj`))[0] || null;
-    else if (op === 'ecrire') await ecrireTable(`${TABLE}?on_conflict=compte`, { compte: session.id, donnees, maj: new Date().toISOString() }, ',resolution=merge-duplicates');
-    else if (op === 'supprimer') await appel(`/rest/v1/${TABLE}?compte=eq.${session.id}`, undefined, {}, 'DELETE');
-    dire({ id, ok: true, data });
-  } catch (x) { dire({ id, ok: false, erreur: String(x.message || x).slice(0, 200) }); }
-});
+if (window !== top) {
+  compte.then(etat);
+  document.addEventListener('compte', etat);
+  addEventListener('message', async e => {
+    if (e.origin !== location.origin || e.source !== parent || !e.data?.mt || !e.data.op) return;
+    const { id, op, donnees } = e.data;
+    if (op === 'etat') return etat();
+    try {
+      if (!session) throw new Error('hors compte');
+      let data = null;
+      if (op === 'lire') data = (await lireTable(`${TABLE}?select=donnees,maj`))[0] || null;
+      else if (op === 'ecrire') await ecrireTable(`${TABLE}?on_conflict=compte`, { compte: session.id, donnees, maj: new Date().toISOString() }, ',resolution=merge-duplicates');
+      else if (op === 'supprimer') await appel(`/rest/v1/${TABLE}?compte=eq.${session.id}`, undefined, {}, 'DELETE');
+      dire({ id, ok: true, data });
+    } catch (x) { dire({ id, ok: false, erreur: String(x.message || x).slice(0, 200) }); }
+  });
+} else {
+  // Ouverte seule : connexion d'un autre compte pour MargeTrack, puis retour dans MargeTrack.
+  document.body.insertAdjacentHTML('beforeend', '<main class="cadre"><p>Connexion à MargeTrack…</p><p><a href="/web/margetrack/">Retour à MargeTrack</a></p></main>');
+  compte.then(() => {
+    if (session) location.replace('/web/margetrack/');
+    else if (mtParams.has('connexion')) ouvrirConnexion("Choisissez le compte à utiliser dans MargeTrack. Le compte du site ne change pas.");
+  });
+}
 </script>
 </body></html>

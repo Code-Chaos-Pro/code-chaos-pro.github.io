@@ -58,16 +58,18 @@ const avatar = n => { const s = document.createElement('span'); [s.textContent, 
 const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 // La connexion reste dans ce navigateur jusqu'à « Se déconnecter » ; le jeton d'une heure est renouvelé tout seul.
-const lireSession = () => { try { return JSON.parse(localStorage.getItem('session')); } catch { return null; } };
+// Clé où est gardée la connexion. MargeTrack peut en choisir une autre (autre compte, seulement pour lui) avant de charger ce fichier.
+const CLE_SESSION = window.cleSession || 'session';
+const lireSession = () => { try { return JSON.parse(localStorage.getItem(CLE_SESSION)); } catch { return null; } };
 let session = lireSession();
-function poser(s) { session = s; try { s ? localStorage.setItem('session', JSON.stringify(s)) : localStorage.removeItem('session'); } catch { } }
+function poser(s) { session = s; try { s ? localStorage.setItem(CLE_SESSION, JSON.stringify(s)) : localStorage.removeItem(CLE_SESSION); } catch { } }
 function changer(s) { poser(s); document.dispatchEvent(new Event('compte')); }
-addEventListener('storage', e => { if (e.key === 'session') { session = lireSession(); document.dispatchEvent(new Event('compte')); } }); // autre onglet
+addEventListener('storage', e => { if (e.key === CLE_SESSION) { session = lireSession(); document.dispatchEvent(new Event('compte')); } }); // autre onglet
 const deJeton = j => ({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at, id: j.user.id, email: j.user.email, cree: j.user.created_at });
 const perime = () => session && session.expires_at * 1000 < Date.now() + 60000;
 async function valide() {
   if (!perime()) return;
-  await (navigator.locks ? f => navigator.locks.request('session', f) : f => f())(async () => {
+  await (navigator.locks ? f => navigator.locks.request(CLE_SESSION, f) : f => f())(async () => {
     session = lireSession(); // un autre onglet l'a peut-être déjà renouvelé
     if (!perime()) return;
     const rep = await fetch(BASE + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: CLE, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: session.refresh_token }) });
@@ -131,7 +133,7 @@ async function connecter(service) {
   const secret = b64(crypto.getRandomValues(new Uint8Array(32)));
   try { sessionStorage.setItem('secret', secret); } catch { }
   const defi = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)));
-  location.href = BASE + '/auth/v1/authorize?' + new URLSearchParams({ provider: service, redirect_to: location.href, code_challenge: defi, code_challenge_method: 's256', ...(service === 'azure' && { scopes: 'email' }) });
+  location.href = BASE + '/auth/v1/authorize?' + new URLSearchParams({ provider: service, redirect_to: location.href, code_challenge: defi, code_challenge_method: 's256', ...(service === 'azure' && { scopes: 'email' }), ...(CLE_SESSION !== 'session' && service !== 'discord' && { prompt: 'select_account' }) });
 }
 function deconnecter() { appel('/auth/v1/logout', {}).catch(() => { }).finally(() => changer(null)); }
 // État du compte dans « etat » et boutons dans « zone » : tickets et fenêtre « Se connecter ».
