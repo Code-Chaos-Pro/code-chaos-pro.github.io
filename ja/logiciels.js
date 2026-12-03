@@ -3,10 +3,10 @@
 const LOGICIELS = [
   { id: 'taskbarnest', nom: 'TaskbarNest', page: 'taskbarnest', icone: '/images/taskbarnest.png',
     description: "Windows 11 のタスクバーで、アプリをフォルダーにまとめられます。",
-    version: '1.0.2', sortie: '2026-11-24T01:59:37Z', maj: '2026-11-29T23:13:43Z',
-    telechargement: 'https://github.com/Code-Chaos-Pro/TaskbarNest/releases/download/v1.0.2/TaskbarNest-Setup-v1.0.2.exe',
+    version: '1.0.3', sortie: '2026-11-24T01:59:37Z', maj: '2026-12-03T18:54:00Z',
+    telechargement: 'https://github.com/Code-Chaos-Pro/TaskbarNest/releases/download/v1.0.3/TaskbarNest-Setup-v1.0.3.exe',
     github: 'https://github.com/Code-Chaos-Pro/TaskbarNest', tiktok: 'https://www.tiktok.com/@code_chaos/video/7713645765540810006',
-    taille: 140157976, virustotal: '26c64f2ee627f402a4fa0afe5201c6104e5fe396147618888d2b798ec721195c' },
+    taille: 140194840, virustotal: 'fcb449098c1087d864e2f3e8a9eb5d31dd1daa2f4c0e430238698a10331126fa' },
   { id: 'margetrack', type: 'site', nom: 'MargeTrack', page: '/site/margetrack', icone: '/images/margetrack.png',
     description: "転売の仕入れを記録し、最大仕入れ価格を計算して利益を確認。無料、アカウント不要。",
     version: '1.0', sortie: '2026-12-02T12:00:00Z', maj: '2026-12-02T12:00:00Z',
