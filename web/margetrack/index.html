@@ -15,10 +15,12 @@
   window.themeChoix = { get, set(v) { try { localStorage.setItem(KEY, v); } catch (e) { } apply(); dispatchEvent(new Event('themechange')); } };
 })();
 </script>
+<script>window.I18N_CLE = 'margetrack-langue';</script>
+<script src="/i18n.js?1"></script>
 <style id="garde">html{visibility:hidden}</style>
 <script>
 // EN_CONSTRUCTION = true : seul le créateur ouvre le site, les autres voient la 404 de l'hébergeur. Mettre false à l'ouverture.
-const EN_CONSTRUCTION = true;
+const EN_CONSTRUCTION = false;
 if (!EN_CONSTRUCTION) document.getElementById('garde').remove();
 </script>
 
@@ -225,6 +227,9 @@ label.btn{display:inline-block;margin:0}
   <section class="setsec"><h4>Compte MargeTrack</h4><div id="setCompte"></div></section>
   <section class="setsec"><h4>Apparence</h4>
     <div class="setrow"><label for="themeSel">Thème</label><select id="themeSel"><option value="system">Système (celui de l'appareil)</option><option value="light">Clair</option><option value="dark">Sombre</option></select></div></section>
+  <section class="setsec"><h4>Langue</h4>
+    <div class="setrow"><label for="langSel">Langue de MargeTrack</label><select id="langSel" translate="no"></select></div>
+    <div class="hint">Par défaut, MargeTrack utilise la langue choisie sur Code &amp; Chaos.</div></section>
   <section class="setsec"><h4>Réglages du marché</h4>
     <div class="grid-s" id="settingsGrid"></div>
     <div class="hint">Ces valeurs servent de référence pour tous les calculs. Chaque offre peut aussi avoir sa propre revente de référence.</div></section>
@@ -273,7 +278,7 @@ const ART = {
 'Outils et bricolage': L("Perceuse, Perceuse-visseuse, Meuleuse, Scie circulaire, Scie sauteuse, Ponceuse, Visseuse à choc, Boîte à outils, Établi, Compresseur, Nettoyeur haute pression, Tondeuse, Taille-haie, Débroussailleuse, Tronçonneuse, Poste à souder"),
 'Auto, moto et mobilité': L("Autoradio, GPS, Dashcam, Casque moto, Blouson moto, Gants moto, Jantes, Pneus, Barres de toit, Siège auto enfant"),
 'Bébé et enfant': L("Poussette, Siège auto bébé, Lit bébé, Parc, Chaise haute, Jouet en bois, Jeu de construction, Peluche, Puzzle, Jeu de société, Déguisement"),
-'Loisirs et culture': L("Guitare acoustique, Guitare électrique, Basse, Clavier piano, Piano numérique, Batterie, Ukulélé, Violon, Micro, Table de mixage, Livre, Manga, BD, Vinyle, CD, DVD, Matériel de dessin, Machine à coudre"),
+'Loisirs et culture': L("Guitare acoustique, Guitare électrique, Basse, Clavier piano, Piano numérique, Batterie (instrument), Ukulélé, Violon, Micro, Table de mixage, Livre, Manga, BD, Vinyle, CD, DVD, Matériel de dessin, Machine à coudre"),
 'Autre': ['Autre article']
 };
 /* Marques proposées selon la section (et selon l'article quand il faut être plus précis) */
@@ -391,10 +396,10 @@ const sectionDe = it => Object.keys(ART).find(k => ART[k].includes(it)) || null;
 const marquesDe = it => {
   if (MARQUES_ARTICLE[it]) return MARQUES_ARTICLE[it];
   const k = sectionDe(it);
-  return k ? MARQUES[k] : [...new Set(Object.values(MARQUES).flat())].sort((a, b) => a.localeCompare(b, 'fr'));
+  return k ? MARQUES[k] : [...new Set(Object.values(MARQUES).flat())].sort((a, b) => a.localeCompare(b, i18n.loc));
 };
 const modelesDe = (it, br) => (it && br && MODELES[it + '|' + br]) || null;
-const nomAuto = d => [d.brand, d.model || d.item].filter(Boolean).join(' ').replace(/^(\S+) \1\b/i, '$1');
+const nomAuto = d => [d.brand && T(d.brand), d.model || (d.item && T(d.item))].filter(Boolean).join(' ').replace(/^(\S+) \1\b/i, '$1');
 const STOCKS = ['Inconnu', '64 Go', '128 Go', '256 Go', '512 Go'];
 
 const DEFAULT_SET = { ref: 100, low: 80, high: 120, marge: 30, frais: 0 };
@@ -438,10 +443,11 @@ const TIPS = {
   sale: "Prix de vente qui atteint exactement ta marge visée. Il se calcule seul."
 };
 
+const T = i18n.t;
 const $ = id => document.getElementById(id);
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
 const hasNum = v => v !== undefined && v !== null && String(v).trim() !== '' && !isNaN(parseFloat(String(v).replace(',', '.')));
-const eur = n => isFinite(n) ? (Math.round(n * 100) / 100 || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '—';
+const eur = n => isFinite(n) ? (Math.round(n * 100) / 100 || 0).toLocaleString(i18n.loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '—';
 const pct = n => isFinite(n) ? (n * 100).toFixed(0) + ' %' : '—';
 const fr = n => n.toFixed(2).replace('.', ',');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -454,7 +460,7 @@ if (!catalogue || !Array.isArray(catalogue.categories)) catalogue = { categories
 if (!deals) {
   // Exemple de départ (chiffres inventés). Supprime-le quand tu veux.
   deals = [
-    { id: 'ex1', name: 'Exemple : console à réparer', platform: 'Autre', date: new Date().toISOString().slice(0, 10), stage: 'achat', stock: 'Inconnu', condition: 'Chiffres d\'exemple, à remplacer par les vôtres', V: '60', P: '50', port: '5', finalSale: '', ref: '100', feePct: '0', targetPct: '30', parts: [{ name: 'Pièce de remplacement', category: 'Autre', price: '10' }] }
+    { id: 'ex1', name: T('Exemple : console à réparer'), platform: 'Autre', date: new Date().toISOString().slice(0, 10), stage: 'achat', stock: 'Inconnu', condition: T('Chiffres d\'exemple, à remplacer par les vôtres'), V: '60', P: '50', port: '5', finalSale: '', ref: '100', feePct: '0', targetPct: '30', parts: [{ name: 'Pièce de remplacement', category: 'Autre', price: '10' }] }
   ];
 }
 deals.forEach(d => {
@@ -541,9 +547,9 @@ function renderList() {
       ? `<span class="${c.profit >= 0 ? 'pos' : 'neg'}" style="font-weight:600">${eur(c.profit)}</span>`
       : `<span class="pill ${c.cls}">${c.verdict}</span>`;
     return `<div class="deal ${d.id === selected ? 'active' : ''}" data-id="${d.id}">
-      <div class="deal-name">${esc(d.name) || 'Sans nom'}</div>
+      <div class="deal-name" translate="no">${esc(d.name) || esc(T('Sans nom'))}</div>
       <div class="deal-meta">
-        <span>${esc(d.brand ? d.brand + ' · ' : '')}${esc(d.platform)} · ${esc(d.stock)}</span>
+        <span>${esc(d.brand ? d.brand + ' · ' : '')}${esc(T(d.platform))} · ${esc(T(d.stock))}</span>
         ${right}
       </div>
     </div>`;
@@ -600,14 +606,14 @@ function renderChart() {
     sold.forEach((d, k) => {
       const i = k + 1, p = calc(d).profit, up = cums[i] >= cums[i - 1];
       const dt = d.dateVente || d.date;
-      svg += `<circle cx="${X(i)}" cy="${Y(cums[i])}" r="6" fill="${up ? good : bad}" stroke="${cv('--card')}" stroke-width="2"><title>${esc(d.name || 'Sans nom')} · ${dt ? new Date(dt).toLocaleDateString('fr-FR') : ''}\n${p >= 0 ? 'Gain' : 'Perte'} : ${eur(p)} · Total : ${eur(cums[i])}</title></circle>`;
-      if (i % step === 0 || i === n) svg += `<text x="${X(i)}" y="${H - 18}" text-anchor="middle" font-size="12" fill="${cv('--muted')}">${dt ? new Date(dt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : i}</text>`;
+      svg += `<circle cx="${X(i)}" cy="${Y(cums[i])}" r="6" fill="${up ? good : bad}" stroke="${cv('--card')}" stroke-width="2"><title>${esc(d.name || T('Sans nom'))} · ${dt ? new Date(dt).toLocaleDateString(i18n.loc) : ''}\n${T(p >= 0 ? 'Gain' : 'Perte')} : ${eur(p)} · ${T('Total')} : ${eur(cums[i])}</title></circle>`;
+      if (i % step === 0 || i === n) svg += `<text x="${X(i)}" y="${H - 18}" text-anchor="middle" font-size="12" fill="${cv('--muted')}">${dt ? new Date(dt).toLocaleDateString(i18n.loc, { day: '2-digit', month: '2-digit' }) : i}</text>`;
     });
     svg += `</svg>`;
     body = `<div class="chart-wrap">${svg}</div>
       <div class="legend"><span><i style="background:${good}"></i>La courbe monte : vente gagnante</span><span><i style="background:${bad}"></i>La courbe descend : vente perdante</span><span><i style="background:#fff;border:2px solid ${cv('--text')}"></i>Ligne pointillée : point de départ (0 €)</span></div>
       <table style="margin-top:18px"><thead><tr><th>Vente</th><th>Date</th><th style="text-align:right">Gain / perte</th><th style="text-align:right">Total cumulé</th></tr></thead><tbody>
-      ${sold.map((d, k) => { const p = calc(d).profit; const dt = d.dateVente || d.date; return `<tr><td>${esc(d.name || 'Sans nom')}</td><td>${dt ? new Date(dt).toLocaleDateString('fr-FR') : ''}</td><td class="${cls(p)}" style="text-align:right">${eur(p)}</td><td class="${cls(cums[k + 1])}" style="text-align:right">${eur(cums[k + 1])}</td></tr>`; }).join('')}
+      ${sold.map((d, k) => { const p = calc(d).profit; const dt = d.dateVente || d.date; return `<tr><td translate="no">${esc(d.name || T('Sans nom'))}</td><td>${dt ? new Date(dt).toLocaleDateString(i18n.loc) : ''}</td><td class="${cls(p)}" style="text-align:right">${eur(p)}</td><td class="${cls(cums[k + 1])}" style="text-align:right">${eur(cums[k + 1])}</td></tr>`; }).join('')}
       </tbody></table>`;
   }
   main.innerHTML = `<div class="head"><div><h1>Graphique des gains</h1><div class="sub">Bénéfice cumulé, vente après vente</div></div></div>${tiles}<section class="card">${body}</section>`;
@@ -634,7 +640,7 @@ function fieldHtml(d, label, f, type = 'text', opts = {}) {
   const dis = (isLocked(d) || opts.off || (opts.from && pastLocked(d, opts.from))) ? 'disabled' : '';
   const span = opts.span2 ? 'span2' : '';
   const inner = opts.list
-    ? `<input type="text" class="combo" data-f="${f}" list="dl_${f}" value="${esc(d[f] || '')}" placeholder="${esc(opts.placeholder || '')}" autocomplete="off" ${dis}><datalist id="dl_${f}">${opts.list.map(o => `<option value="${esc(o)}"></option>`).join('')}</datalist>`
+    ? `<input type="text" class="combo" data-f="${f}" list="dl_${f}" value="${esc(T(d[f] || ''))}" placeholder="${esc(opts.placeholder || '')}" autocomplete="off" ${dis}><datalist id="dl_${f}">${opts.list.map(o => `<option value="${esc(T(o))}"></option>`).join('')}</datalist>`
     : opts.select
     ? `<select data-f="${f}" ${dis}>${opts.select.map(o => `<option value="${esc(o)}" ${o === (d[f] || '') ? 'selected' : ''}>${o === '' ? 'Non précisée' : esc(o)}</option>`).join('')}</select>`
     : `<input type="${type}" data-f="${f}" value="${esc(opts.value ?? d[f])}" ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} ${ro} ${dis} ${opts.placeholder ? `placeholder="${esc(opts.placeholder)}"` : ''}>`;
@@ -663,12 +669,12 @@ function renderMain() {
     : st === 'encours'
       ? `${delBtn}<button class="btn" data-act="back">← Revenir en achat</button><button class="btn btn-primary" data-act="sell">Marquer comme vendu →</button>`
       : `<span class="lockpill">Vente terminée</span>${delBtn}<button class="btn btn-primary" data-act="restore">Restaurer</button>`;
-  const soldOn = st === 'vente' && d.dateVente ? ` · vendu le ${new Date(d.dateVente).toLocaleDateString('fr-FR')}` : '';
+  const soldOn = st === 'vente' && d.dateVente ? ` · ${T('vendu le {0}').replace('{0}', new Date(d.dateVente).toLocaleDateString(i18n.loc))}` : '';
   main.innerHTML = `
     <div class="head">
       <div>
-        <h1 id="title">${esc(d.name) || 'Nouvelle offre'}</h1>
-        <div class="sub">${esc(d.platform)} · ${STAGES[st]} · ${esc(d.stock)}${soldOn}</div>
+        <h1 id="title" translate="no">${esc(d.name) || esc(T('Nouvelle offre'))}</h1>
+        <div class="sub">${esc(T(d.platform))} · ${T(STAGES[st])} · ${esc(T(d.stock))}${soldOn}</div>
       </div>
       <div class="head-actions"><span class="pill todo" id="badge"></span>${actions}</div>
     </div>
@@ -714,7 +720,7 @@ function renderMain() {
                 </div></td>
                 <td><select data-p="${i}" data-pf="category" ${lock ? 'disabled' : ''}>
                   <option value="">— choisir —</option>
-                  ${catalogue.categories.map(c => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                  ${catalogue.categories.map(c => `<option value="${esc(c)}" ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}
                 </select></td>
                 <td><input data-p="${i}" data-pf="price" value="${esc(p.price)}" inputmode="decimal" ${lock ? 'disabled' : ''}></td>
                 <td>${lock ? '' : `<button class="btn btn-ghost" data-act="delPart" data-p="${i}" title="Supprimer">✕</button>`}</td>
@@ -1034,7 +1040,7 @@ function onEdit(e) {
     // Menus à saisie libre : on ne valide qu'au choix dans la liste ou en quittant la case, pour ne pas perdre le curseur.
     const choisi = e.type === 'change' || !e.inputType || e.inputType === 'insertReplacementText';
     if (!choisi) return;
-    const f = t.dataset.f, v = t.value.trim(), avant = nomAuto(d);
+    const f = t.dataset.f, v = i18n.back(t.value.trim()), avant = nomAuto(d);
     if (d[f] === v) return;
     d[f] = v;
     if (f === 'item') {
@@ -1049,7 +1055,7 @@ function onEdit(e) {
   if (t.dataset.f) {
     d[t.dataset.f] = t.value;
     saveDeals();
-    if (t.dataset.f === 'name') { const h = $('title'); if (h) h.textContent = t.value || 'Nouvelle offre'; }
+    if (t.dataset.f === 'name') { const h = $('title'); if (h) h.textContent = t.value || T('Nouvelle offre'); }
     if (t.dataset.f === 'platform' || t.dataset.f === 'stock') renderMain();
     else refreshAll();
   } else if (t.dataset.pf) {
@@ -1231,6 +1237,17 @@ addEventListener('scroll', closeCtx, true);
 addEventListener('blur', closeCtx);
 
 /* ----- Paramètres ----- */
+(() => {
+  const sel = $('langSel');
+  sel.add(new Option(T('Même langue que le site') + ' (' + i18n.noms[i18n.site] + ')', ''));
+  i18n.codes.forEach(c => sel.add(new Option(i18n.noms[c], c)));
+  let v = ''; try { v = localStorage.getItem('margetrack-langue') || ''; } catch (e) { }
+  sel.value = i18n.codes.includes(v) ? v : '';
+  sel.onchange = () => {
+    try { sel.value ? localStorage.setItem('margetrack-langue', sel.value) : localStorage.removeItem('margetrack-langue'); } catch (e) { }
+    location.reload();
+  };
+})();
 const lireSess = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const choixCompte = () => { try { return localStorage.getItem('margetrack-compte') === 'autre' ? 'autre' : 'site'; } catch (e) { return 'site'; } };
 const setChoix = v => { try { localStorage.setItem('margetrack-compte', v); } catch (e) { } };
@@ -1340,12 +1357,12 @@ addEventListener('themechange', () => { if (chartOn) renderChart(); });
 
 /* ----- Export CSV ----- */
 $('csv').onclick = () => {
-  const head = ['Offre', 'Plateforme', 'Statut', 'Stockage', 'Prix affiché', 'Proposition', 'Frais de port', 'Pièces', 'Coût total', 'Revente retenue', 'Bénéfice', 'Marge', 'Prix max à proposer', 'Verdict'];
+  const head = ['Offre', 'Plateforme', 'Statut', 'Stockage', 'Prix affiché', 'Proposition', 'Frais de port', 'Pièces', 'Coût total', 'Revente retenue', 'Bénéfice', 'Marge', 'Prix max à proposer', 'Verdict'].map(T);
   const rows = deals.map(d => {
     const c = calc(d);
-    return [d.name, d.platform, STAGES[d.stage], d.stock, d.V, d.P, d.port, fr(c.parts), fr(c.cost), fr(c.revenue),
+    return [d.name, T(d.platform), T(STAGES[d.stage]), T(d.stock), d.V, d.P, d.port, fr(c.parts), fr(c.cost), fr(c.revenue),
       c.offer ? fr(c.profit) : '', isFinite(c.margin) ? (c.margin * 100).toFixed(1).replace('.', ',') + ' %' : '',
-      isFinite(c.maxOffer) ? fr(c.maxOffer) : '', c.verdict]
+      isFinite(c.maxOffer) ? fr(c.maxOffer) : '', T(c.verdict)]
       .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';');
   });
   const csv = '﻿' + [head.join(';'), ...rows].join('\n');

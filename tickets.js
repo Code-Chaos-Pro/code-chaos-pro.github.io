@@ -3,17 +3,15 @@ const ETATS = { attente: "En attente", en_cours: "En cours", cloture: "Clôturé
 const nomSujet = t => (SUJETS[t.type] || []).find(([code]) => code === t.sujet)?.[1] || t.sujet;
 const nomLogiciel = id => LOGICIELS.find(l => l.id === id)?.nom || "Autre";
 const nomType = t => t.type === 'demande' ? "Une demande" : "Un signalement";
-// Pièces jointes (images ou journaux .log) : privées, demandées avec la connexion de la personne. Affichées au clic seulement.
+// Images : privées, demandées avec la connexion de la personne. Affichées au clic seulement.
 async function montrerImages(zone, chemins) {
   zone.replaceChildren();
   for (const c of chemins) try {
-    const fichier = await (await appel('/storage/v1/object/authenticated/messages/' + c)).blob();
-    if (c.endsWith('.log')) { zone.append(bloc('pre', 'journal', await fichier.text())); continue; } // texte seulement : rien n'est exécuté
-    const i = new Image(); i.src = URL.createObjectURL(fichier); i.alt = '';
+    const i = new Image(); i.src = URL.createObjectURL(await (await appel('/storage/v1/object/authenticated/messages/' + c)).blob()); i.alt = '';
     zone.append(i);
-  } catch { zone.append(bloc('span', 'doux', "Pièce jointe indisponible")); }
+  } catch { zone.append(bloc('span', 'doux', "Image indisponible")); }
 }
-const boutonImages = t => { const z = bloc('div', 'apercus'); z.append(bouton(`${"Voir les pièces jointes"} (${t.images.length})`, () => montrerImages(z, t.images), 'fermer')); return z; };
+const boutonImages = t => { const z = bloc('div', 'apercus'); z.append(bouton(`${"Voir les images"} (${t.images.length})`, () => montrerImages(z, t.images), 'fermer')); return z; };
 
 // La discussion d'un ticket : messages et réponse. maj(t) : nouvel état reçu ; les messages déjà affichés ne bougent pas.
 function discussion(t) {
@@ -34,6 +32,7 @@ function discussion(t) {
     if (clos) return pied.replaceChildren(bloc('p', 'doux', "Ce ticket est clôturé."));
     const champ = Object.assign(document.createElement('textarea'), { maxLength: 4000, required: true, placeholder: "Votre réponse" }), dit = bloc('p', 'erreur'), ok = bloc('button', 'bouton petit', "Envoyer (CTRL + Entrée)"), f = bloc('form', 'reponse', champ, dit, bloc('div', '', ok));
     champ.setAttribute('aria-label', "Votre réponse"); dit.setAttribute('role', 'status');
+    champ.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) f.requestSubmit(); };
     f.onsubmit = async e => {
       e.preventDefault(); ok.disabled = true; dit.textContent = '';
       try { await ecrireTable('ticket_messages', { ticket: t.id, texte: champ.value.trim() }); champ.value = ''; await lire(); champ.focus(); }

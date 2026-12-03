@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/style.css?23">
+<link rel="stylesheet" href="/style.css?22">
 <script>
 // Quel compte MargeTrack utilise-t-il ? Celui du site, ou un autre compte retenu seulement ici (clé « session-margetrack »).
 const mtParams = new URLSearchParams(location.search);
@@ -11,7 +11,7 @@ if (mtParams.has('site')) mtChoix = 'site'; // le contrôle d'accès suit toujou
 window.cleSession = mtChoix === 'autre' ? 'session-margetrack' : 'session';
 </script>
 <script src="/logiciels.js?19"></script>
-<script src="/compte.js?9"></script>
+<script src="/compte.js?8"></script>
 </head><body>
 <script>
 // Pont entre MargeTrack et un compte du site. Seule la ligne du compte connecté est lue ou écrite.
