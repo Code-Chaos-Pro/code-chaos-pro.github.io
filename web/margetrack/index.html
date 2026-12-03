@@ -162,6 +162,15 @@ input:disabled,select:disabled{background:var(--todo-soft);color:var(--muted);cu
   .grid{grid-template-columns:1fr}
   .stats{grid-template-columns:1fr 1fr}
 }
+.keyline{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--primary-soft)}
+.keyline span{font-size:13px;color:var(--muted)}
+.keyline b{font-size:19px}
+.keyline small{font-size:12.5px;color:var(--muted)}
+details.more{margin-top:14px}
+details.more>summary,#nego summary{cursor:pointer;color:var(--muted);font-size:13.5px;font-weight:600;list-style:none}
+#nego summary h2{display:inline;margin:0}
+#nego summary::after{content:' ▾';color:var(--muted)}
+#nego details:not([open]) summary::after{content:' ▸'}
 .ctx{position:fixed;z-index:60;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.25);padding:6px}
 .ctx button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:8px;font:inherit;font-size:14px;color:var(--text);cursor:pointer}
 .ctx button:hover{background:var(--bg)}
@@ -251,7 +260,7 @@ const TIPS = {
 const $ = id => document.getElementById(id);
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
 const hasNum = v => v !== undefined && v !== null && String(v).trim() !== '' && !isNaN(parseFloat(String(v).replace(',', '.')));
-const eur = n => isFinite(n) ? n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '—';
+const eur = n => isFinite(n) ? (Math.round(n * 100) / 100 || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '—';
 const pct = n => isFinite(n) ? (n * 100).toFixed(0) + ' %' : '—';
 const fr = n => n.toFixed(2).replace('.', ',');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -274,6 +283,7 @@ deals.forEach(d => {
 });
 let tab = 'achat';
 let chartOn = false;
+let negoOpen = false;
 const visible = () => deals.filter(d => d.stage === tab);
 const isLocked = d => d.stage === 'vente';
 let selected = visible().length ? visible()[0].id : null;
@@ -309,7 +319,10 @@ function calc(d) {
   if (!offer || !revenue) {
     verdict = 'À compléter'; cls = 'todo';
     sentence = 'Renseigne ta proposition et le prix de revente pour voir le résultat.';
-  } else if (profit <= 0) {
+  } else if (Math.round(profit * 100) === 0) {
+    verdict = "À l'équilibre"; cls = 'mid';
+    sentence = `À ${eur(num(d.P))}, tu ne gagnes ni ne perds rien avec ce prix de revente.`;
+  } else if (profit < 0) {
     verdict = 'Perte'; cls = 'bad';
     sentence = `À ${eur(num(d.P))}, tu perds ${eur(-profit)} avec ce prix de revente.`;
   } else if (margin >= tgt) {
@@ -461,11 +474,12 @@ function renderMain() {
   }
   const st = d.stage;
   const lock = isLocked(d);
+  const delBtn = `<button class="btn btn-danger" data-act="del">Supprimer</button>`;
   const actions = st === 'achat'
-    ? `<button class="btn btn-primary" data-act="validate">Valider l'achat →</button>`
+    ? `${delBtn}<button class="btn btn-primary" data-act="validate">Valider l'achat →</button>`
     : st === 'encours'
-      ? `<button class="btn" data-act="back">← Revenir en achat</button><button class="btn btn-primary" data-act="sell">Marquer comme vendu →</button>`
-      : `<span class="lockpill">Vente terminée · clic droit sur la fiche pour la restaurer</span>`;
+      ? `${delBtn}<button class="btn" data-act="back">← Revenir en achat</button><button class="btn btn-primary" data-act="sell">Marquer comme vendu →</button>`
+      : `<span class="lockpill">Vente terminée</span>${delBtn}<button class="btn btn-primary" data-act="restore">Restaurer</button>`;
   const soldOn = st === 'vente' && d.dateVente ? ` · vendu le ${new Date(d.dateVente).toLocaleDateString('fr-FR')}` : '';
   main.innerHTML = `
     <div class="head">
@@ -539,8 +553,8 @@ function renderMain() {
       </section>
 
       ${st === 'achat' ? `
-      <section class="card full" id="nego">
-        <h2>Négociation</h2>
+      <section class="card full" id="nego"><details id="negoDet" ${negoOpen ? 'open' : ''}>
+        <summary><h2>Négociation (facultatif)</h2></summary>
         <div class="fields">
           <div class="field">
             <div class="lbl"><span>Plafond à ne pas dépasser (€)</span></div>
@@ -555,7 +569,7 @@ function renderMain() {
           </div>
         </div>
         <div id="negoOut" style="margin-top:16px"></div>
-      </section>` : ''}
+      </details></section>` : ''}
 
       <section class="card full" id="resultCard">
         <h2>Résultat</h2>
@@ -563,9 +577,7 @@ function renderMain() {
       </section>
     </div>
 
-    ${lock ? '' : `<div class="foot">
-      <button class="btn btn-ghost btn-danger" data-act="del">Supprimer cette fiche</button>
-    </div>`}`;
+`;
   updateResult();
 }
 
@@ -578,7 +590,7 @@ function updateResult() {
   if (badge) { badge.className = `pill ${c.cls}`; badge.textContent = c.verdict; }
 
   const st = d.stage;
-  const sign = x => isFinite(x) ? (x >= 0 ? 'pos' : 'neg') : '';
+  const sign = x => isFinite(x) ? (Math.round(x * 100) === 0 ? '' : x > 0 ? 'pos' : 'neg') : '';
   const diff = c.offer && isFinite(c.maxOffer) ? c.maxOffer - num(d.P) : NaN;
   const diffText = !isFinite(diff) ? '' :
     diff >= 0 ? `${eur(diff)} sous le maximum : bonne marge`
@@ -591,11 +603,12 @@ function updateResult() {
     `<div class="stat"><div class="k">Coût total</div><div class="v">${eur(c.cost)}</div><div class="n">prix d'achat + port + pièces</div></div>`,
     `<div class="stat"><div class="k">Revente retenue</div><div class="v">${eur(c.revenue)}</div><div class="n">${revLabel}</div></div>`,
     `<div class="stat"><div class="k">Bénéfice</div><div class="v ${sign(c.profit)}">${c.offer ? eur(c.profit) : '—'}</div><div class="n">après frais</div></div>`,
-    `<div class="stat"><div class="k">Marge</div><div class="v ${sign(c.margin)}">${pct(c.margin)}</div><div class="n">visée : ${num(d.targetPct)} %</div></div>`,
-    st === 'achat' ? `<div class="stat"><div class="k">Prix max à proposer</div><div class="v">${eur(c.maxOffer)}</div><div class="n">${diffText}</div></div>` : '',
-    `<div class="stat"><div class="k">Prix d'achat</div><div class="v">${c.offer ? eur(num(d.P)) : '—'}</div><div class="n">${c.offer ? '' : 'à renseigner'}</div></div>`,
-    st === 'encours' ? `<div class="stat ro-stat"><div class="k">Prix de vente conseillé</div><div class="v">${eur(c.suggested)}</div><div class="n">pour atteindre la marge visée</div></div>` : ''
-  ].filter(Boolean).join('');
+    `<div class="stat"><div class="k">Marge</div><div class="v ${sign(c.margin)}">${pct(c.margin)}</div><div class="n">visée : ${num(d.targetPct)} %</div></div>`
+  ].join('');
+  const key = st === 'achat'
+    ? `<div class="keyline"><span>Prix max à proposer</span><b>${eur(c.maxOffer)}</b><small>${diffText}</small></div>`
+    : st === 'encours'
+      ? `<div class="keyline"><span>Prix de vente conseillé</span><b>${eur(c.suggested)}</b><small>pour atteindre ta marge visée</small></div>` : '';
 
   r.innerHTML = `
     <div class="verdict ${c.cls}">
@@ -603,9 +616,10 @@ function updateResult() {
       <div class="vsub">${c.sentence}</div>
     </div>
     <div class="stats">${tiles}</div>
+    ${key}
     ${st !== 'achat' ? '' : `
+    <details class="more"><summary>Voir le résultat selon le prix de revente</summary>
     <div class="scen">
-      <h2 style="font-size:15px;margin:22px 0 10px">Selon le prix de revente</h2>
       <table class="scen">
         <thead><tr><th>Scénario</th><th>Revente</th><th>Bénéfice</th><th>Marge</th></tr></thead>
         <tbody>
@@ -618,7 +632,7 @@ function updateResult() {
         </tbody>
       </table>
       <div class="hint">Frais de plateforme déduits. Les repères bas et haut se modifient dans les réglages du marché.</div>
-    </div>`}`;
+    </div></details>`}`;
 }
 
 /* ----- Négociation ----- */
@@ -638,7 +652,7 @@ function renderNego(d, c) {
   if (!out) return;
   const plafond = plafondOf(d, c);
   const ask = num(d.V);
-  const opening = isFinite(plafond) && plafond > 0 ? Math.floor(plafond / 5) * 5 - 5 : NaN;
+  const opening = !(isFinite(plafond) && plafond > 0) ? NaN : plafond >= 10 ? Math.floor(plafond / 5) * 5 - 5 : Math.floor(plafond * 90) / 100;
 
   let worth;
   if (!isFinite(plafond) || plafond <= 0) worth = { cls: 'todo', text: 'À compléter : renseigne la revente de référence.' };
@@ -883,8 +897,9 @@ main.addEventListener('keydown', e => {
 main.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]');
   const d = current();
-  if (!b || !d || isLocked(d)) return;
+  if (!b || !d) return;
   const act = b.dataset.act;
+  if (isLocked(d) && act !== 'del' && act !== 'restore') return;
   if (act === 'addPart') {
     d.parts.push({ name: '', category: '', price: '' });
     saveDeals();
@@ -949,6 +964,8 @@ main.addEventListener('click', async e => {
     d.stage = 'vente';
     d.dateVente = new Date().toISOString().slice(0, 10);
     goTo('vente', d.id);
+  } else if (act === 'restore') {
+    await restoreDeal(d.id);
   } else if (act === 'del') {
     await deleteDeal(d.id);
   }
@@ -998,6 +1015,8 @@ document.addEventListener('click', e => { if (!e.target.closest('#ctx')) closeCt
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCtx(); });
 addEventListener('scroll', closeCtx, true);
 addEventListener('blur', closeCtx);
+
+main.addEventListener('toggle', e => { if (e.target.id === 'negoDet') negoOpen = e.target.open; }, true);
 
 /* ----- Thème ----- */
 $('themeSel').value = themeChoix.get();
