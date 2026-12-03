@@ -4,6 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MargeTrack</title>
+<script>
+// Thème : Système (suit l'appareil), Clair ou Sombre. Réglé avant l'affichage pour éviter un éclair blanc.
+(() => {
+  const KEY = 'margetrack-theme', mq = matchMedia('(prefers-color-scheme: dark)');
+  const get = () => { try { return localStorage.getItem(KEY) || 'system'; } catch (e) { return 'system'; } };
+  const apply = () => { const c = get(); document.documentElement.dataset.theme = c === 'system' ? (mq.matches ? 'dark' : 'light') : c; };
+  apply();
+  mq.addEventListener('change', () => { if (get() === 'system') { apply(); dispatchEvent(new Event('themechange')); } });
+  window.themeChoix = { get, set(v) { try { localStorage.setItem(KEY, v); } catch (e) { } apply(); dispatchEvent(new Event('themechange')); } };
+})();
+</script>
 <style id="garde">html{visibility:hidden}</style>
 <script>
 // EN_CONSTRUCTION = true : seul le créateur ouvre le site, les autres voient la 404 de l'hébergeur. Mettre false à l'ouverture.
@@ -20,7 +31,17 @@ if (!EN_CONSTRUCTION) document.getElementById('garde').remove();
   --bad:#dc2626; --bad-soft:#fee2e2;
   --todo:#6b7280; --todo-soft:#f3f4f6;
   --radius:16px;
+  --field:#ffffff; --good-ink:#14532d; --mid-ink:#78350f; --bad-ink:#7f1d1d; --info-line:#c7cbd4;
 }
+:root[data-theme=dark]{
+  --bg:#0e121b; --card:#161c2a; --text:#e7eaf3; --muted:#9aa4bb; --line:#273044;
+  --primary:#6366f1; --primary-soft:#1d2447;
+  --good:#22c55e; --good-soft:#11301f; --mid:#f59e0b; --mid-soft:#3a2c0b; --bad:#f87171; --bad-soft:#3b1618;
+  --todo:#9aa4bb; --todo-soft:#212a3b;
+  --field:#0f1521; --good-ink:#86efac; --mid-ink:#fcd34d; --bad-ink:#fca5a5; --info-line:#3a4559;
+  color-scheme:dark;
+}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.45}
@@ -51,12 +72,12 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-s
 .btn-ghost{border:none;background:none;color:var(--muted);padding:6px 8px}
 .btn-ghost:hover{color:var(--bad);background:none}
 .btn-danger{color:var(--bad)}
-input,select{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text);width:100%;outline:none}
+input,select{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--text);width:100%;outline:none}
 input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
-input.ro{background:#f3f4f6;color:var(--muted);cursor:not-allowed}
+input.ro{background:var(--todo-soft);color:var(--muted);cursor:not-allowed}
 .field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:500}
 .lbl{display:flex;align-items:center;gap:6px}
-.info{width:18px;height:18px;border-radius:50%;border:1px solid #c7cbd4;background:#fff;color:var(--muted);font:600 11px/1 system-ui;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.info{width:18px;height:18px;border-radius:50%;border:1px solid var(--info-line);background:var(--field);color:var(--muted);font:600 11px/1 system-ui;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .info:hover{border-color:var(--primary);color:var(--primary)}
 .tip{position:fixed;z-index:30;max-width:300px;background:#111827;color:#fff;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.25);display:none}
 
@@ -78,7 +99,7 @@ table{width:100%;border-collapse:collapse}
 th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .ac{position:relative}
-.sugg{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.12);z-index:10;max-height:260px;overflow:auto}
+.sugg{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.12);z-index:10;max-height:260px;overflow:auto}
 .sugg-item{padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:14px}
 .sugg-item:hover{background:var(--primary-soft)}
 .sugg-item .cat{color:var(--muted);font-size:12px;white-space:nowrap;align-self:center}
@@ -88,9 +109,9 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .verdict{border-radius:14px;padding:18px 20px;margin-bottom:18px}
 .verdict .vlabel{font-size:22px;font-weight:700}
 .verdict .vsub{margin-top:4px;font-size:14.5px}
-.verdict.good{background:var(--good-soft);color:#14532d}
-.verdict.mid{background:var(--mid-soft);color:#78350f}
-.verdict.bad{background:var(--bad-soft);color:#7f1d1d}
+.verdict.good{background:var(--good-soft);color:var(--good-ink)}
+.verdict.mid{background:var(--mid-soft);color:var(--mid-ink)}
+.verdict.bad{background:var(--bad-soft);color:var(--bad-ink)}
 .verdict.todo{background:var(--todo-soft);color:var(--muted)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .stat{background:var(--bg);border-radius:12px;padding:12px 14px}
@@ -104,9 +125,9 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .scen th,.scen td{text-align:right}
 .scen th:first-child,.scen td:first-child{text-align:left}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
-.pill.good{background:var(--good-soft);color:#14532d}
-.pill.mid{background:var(--mid-soft);color:#78350f}
-.pill.bad{background:var(--bad-soft);color:#7f1d1d}
+.pill.good{background:var(--good-soft);color:var(--good-ink)}
+.pill.mid{background:var(--mid-soft);color:var(--mid-ink)}
+.pill.bad{background:var(--bad-soft);color:var(--bad-ink)}
 .pill.todo{background:var(--todo-soft);color:var(--muted)}
 .empty{text-align:center;color:var(--muted);padding:60px 20px}
 .empty h2{color:var(--text);margin:0 0 8px}
@@ -126,9 +147,9 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 #chartBtn.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:600}
 .head-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .lockpill{background:var(--todo-soft);color:var(--muted);font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px}
-input:disabled,select:disabled{background:#f3f4f6;color:var(--muted);cursor:not-allowed}
+input:disabled,select:disabled{background:var(--todo-soft);color:var(--muted);cursor:not-allowed}
 .modal{display:none;position:fixed;inset:0;background:rgba(17,24,39,.45);z-index:50;align-items:center;justify-content:center;padding:20px}
-.modal .box{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:420px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal .box{background:var(--card);border-radius:16px;padding:22px;width:100%;max-width:420px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .modal h3{margin:0 0 8px;font-size:17px}
 .modal p{margin:0 0 14px;color:var(--muted);font-size:14px}
 .modal .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}
@@ -141,6 +162,15 @@ input:disabled,select:disabled{background:#f3f4f6;color:var(--muted);cursor:not-
   .grid{grid-template-columns:1fr}
   .stats{grid-template-columns:1fr 1fr}
 }
+.ctx{position:fixed;z-index:60;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.25);padding:6px}
+.ctx button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:8px;font:inherit;font-size:14px;color:var(--text);cursor:pointer}
+.ctx button:hover{background:var(--bg)}
+.ctx .danger{color:var(--bad)}
+.pastbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--todo-soft);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:13.5px;color:var(--muted)}
+.pastbar .row{display:flex;gap:8px}
+.pastbar.edit{background:var(--primary-soft);color:var(--text)}
+.themebar{padding:10px 16px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.themebar select{width:auto;font-size:13px;padding:6px 8px}
 </style>
 </head>
 <body>
@@ -162,6 +192,7 @@ input:disabled,select:disabled{background:#f3f4f6;color:var(--muted);cursor:not-
       <div class="grid-s" id="settingsGrid"></div>
       <div class="hint">Ces valeurs servent de référence pour tous les calculs. Chaque offre peut aussi avoir sa propre revente de référence.</div>
     </details>
+    <div class="themebar"><label for="themeSel">Thème</label><select id="themeSel"><option value="system">Système</option><option value="light">Clair</option><option value="dark">Sombre</option></select></div>
   </aside>
 
   <main class="main" id="main"></main>
@@ -326,6 +357,7 @@ function renderList() {
 }
 
 /* ================= Graphique ================= */
+const cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function renderChart() {
   const main = $('main');
   const sold = deals.filter(d => d.stage === 'vente')
@@ -363,23 +395,23 @@ function renderChart() {
     const step = Math.ceil(n / 10);
     const good = '#16a34a', bad = '#dc2626';
     let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution du bénéfice cumulé">`;
-    grid.forEach(v => { svg += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e5e7eb"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="#6b7280">${Math.round(v)} €</text>`; });
-    svg += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#374151" stroke-width="1.5" stroke-dasharray="6 5"/>`;
-    svg += `<text x="${W - R}" y="${Y(0) - 7}" text-anchor="end" font-size="12" font-weight="600" fill="#374151">Départ : 0 €</text>`;
+    grid.forEach(v => { svg += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${cv('--line')}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="${cv('--muted')}">${Math.round(v)} €</text>`; });
+    svg += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="${cv('--text')}" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+    svg += `<text x="${W - R}" y="${Y(0) - 7}" text-anchor="end" font-size="12" font-weight="600" fill="${cv('--text')}">Départ : 0 €</text>`;
     for (let i = 1; i <= n; i++) {
       const up = cums[i] >= cums[i - 1];
       svg += `<line x1="${X(i - 1)}" y1="${Y(cums[i - 1])}" x2="${X(i)}" y2="${Y(cums[i])}" stroke="${up ? good : bad}" stroke-width="3.5" stroke-linecap="round"/>`;
     }
-    svg += `<circle cx="${X(0)}" cy="${Y(0)}" r="5" fill="#fff" stroke="#374151" stroke-width="2"><title>Départ : 0 €</title></circle>`;
+    svg += `<circle cx="${X(0)}" cy="${Y(0)}" r="5" fill="${cv('--card')}" stroke="${cv('--text')}" stroke-width="2"><title>Départ : 0 €</title></circle>`;
     sold.forEach((d, k) => {
       const i = k + 1, p = calc(d).profit, up = cums[i] >= cums[i - 1];
       const dt = d.dateVente || d.date;
-      svg += `<circle cx="${X(i)}" cy="${Y(cums[i])}" r="6" fill="${up ? good : bad}" stroke="#fff" stroke-width="2"><title>${esc(d.name || 'Sans nom')} · ${dt ? new Date(dt).toLocaleDateString('fr-FR') : ''}\n${p >= 0 ? 'Gain' : 'Perte'} : ${eur(p)} · Total : ${eur(cums[i])}</title></circle>`;
-      if (i % step === 0 || i === n) svg += `<text x="${X(i)}" y="${H - 18}" text-anchor="middle" font-size="12" fill="#6b7280">${dt ? new Date(dt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : i}</text>`;
+      svg += `<circle cx="${X(i)}" cy="${Y(cums[i])}" r="6" fill="${up ? good : bad}" stroke="${cv('--card')}" stroke-width="2"><title>${esc(d.name || 'Sans nom')} · ${dt ? new Date(dt).toLocaleDateString('fr-FR') : ''}\n${p >= 0 ? 'Gain' : 'Perte'} : ${eur(p)} · Total : ${eur(cums[i])}</title></circle>`;
+      if (i % step === 0 || i === n) svg += `<text x="${X(i)}" y="${H - 18}" text-anchor="middle" font-size="12" fill="${cv('--muted')}">${dt ? new Date(dt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : i}</text>`;
     });
     svg += `</svg>`;
     body = `<div class="chart-wrap">${svg}</div>
-      <div class="legend"><span><i style="background:${good}"></i>La courbe monte : vente gagnante</span><span><i style="background:${bad}"></i>La courbe descend : vente perdante</span><span><i style="background:#fff;border:2px solid #374151"></i>Ligne pointillée : point de départ (0 €)</span></div>
+      <div class="legend"><span><i style="background:${good}"></i>La courbe monte : vente gagnante</span><span><i style="background:${bad}"></i>La courbe descend : vente perdante</span><span><i style="background:#fff;border:2px solid ${cv('--text')}"></i>Ligne pointillée : point de départ (0 €)</span></div>
       <table style="margin-top:18px"><thead><tr><th>Vente</th><th>Date</th><th style="text-align:right">Gain / perte</th><th style="text-align:right">Total cumulé</th></tr></thead><tbody>
       ${sold.map((d, k) => { const p = calc(d).profit; const dt = d.dateVente || d.date; return `<tr><td>${esc(d.name || 'Sans nom')}</td><td>${dt ? new Date(dt).toLocaleDateString('fr-FR') : ''}</td><td class="${cls(p)}" style="text-align:right">${eur(p)}</td><td class="${cls(cums[k + 1])}" style="text-align:right">${eur(cums[k + 1])}</td></tr>`; }).join('')}
       </tbody></table>`;
@@ -398,10 +430,14 @@ function renderSettings() {
 }
 
 /* ================= Zone principale ================= */
+const RANK = { achat: 0, encours: 1, vente: 2 };
+const PAST_FIELDS = ['name', 'platform', 'stock', 'date', 'condition', 'V', 'P', 'port'];
+const editingPast = new Set(), pastDraft = {};
+const pastLocked = (d, from) => RANK[d.stage] > RANK[from] && !editingPast.has(d.id);
 function fieldHtml(d, label, f, type = 'text', opts = {}) {
   const tip = TIPS[f] ? `<button type="button" class="info" data-key="${f}" data-tip="${esc(TIPS[f])}">i</button>` : '';
   const ro = opts.ro ? 'readonly class="ro"' : '';
-  const dis = isLocked(d) ? 'disabled' : '';
+  const dis = (isLocked(d) || opts.off || (opts.from && pastLocked(d, opts.from))) ? 'disabled' : '';
   const span = opts.span2 ? 'span2' : '';
   const inner = opts.select
     ? `<select data-f="${f}" ${dis}>${opts.select.map(o => `<option ${o === d[f] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
@@ -418,7 +454,7 @@ function renderMain() {
     const E = {
       achat: ['Aucune offre en négociation', "Crée une offre, saisis le prix affiché et ta proposition, puis ajoute les pièces. Quand tu as payé, clique sur « Valider l'achat »."],
       encours: ['Rien en cours', "Les articles dont l'achat est validé apparaissent ici, le temps de les réparer et de les revendre."],
-      vente: ['Aucune vente terminée', "Quand tu marques un article comme vendu, sa fiche arrive ici et n'est plus modifiable."]
+      vente: ['Aucune vente terminée', "Quand tu marques un article comme vendu, sa fiche arrive ici. Clic droit sur la fiche pour la restaurer ou la supprimer."]
     }[tab];
     main.innerHTML = `<div class="empty"><h2>${E[0]}</h2><p>${E[1]}</p>${tab === 'achat' ? '<p><button class="btn btn-primary" id="emptyNew">+ Nouvelle offre</button></p>' : ''}</div>`;
     return;
@@ -429,7 +465,7 @@ function renderMain() {
     ? `<button class="btn btn-primary" data-act="validate">Valider l'achat →</button>`
     : st === 'encours'
       ? `<button class="btn" data-act="back">← Revenir en achat</button><button class="btn btn-primary" data-act="sell">Marquer comme vendu →</button>`
-      : `<span class="lockpill">Vente terminée · non modifiable</span>`;
+      : `<span class="lockpill">Vente terminée · clic droit sur la fiche pour la restaurer</span>`;
   const soldOn = st === 'vente' && d.dateVente ? ` · vendu le ${new Date(d.dateVente).toLocaleDateString('fr-FR')}` : '';
   main.innerHTML = `
     <div class="head">
@@ -440,30 +476,33 @@ function renderMain() {
       <div class="head-actions"><span class="pill todo" id="badge"></span>${actions}</div>
     </div>
 
+    ${st === 'encours' ? (editingPast.has(d.id)
+      ? `<div class="pastbar edit"><span>Modification des infos de l'achat. Rien n'est figé tant que tu n'as pas enregistré.</span><span class="row"><button class="btn" data-act="cancelPast">Annuler</button><button class="btn btn-primary" data-act="savePast">Enregistrer</button></span></div>`
+      : `<div class="pastbar"><span>Les infos de l'achat (article et prix) sont grisées.</span><button class="btn" data-act="editPast">Modifier les infos de l'achat</button></div>`) : ''}
     <div class="grid">
       <section class="card">
-        <h2>${st === 'achat' ? "1. L'offre" : "1. L'article"}</h2>
+        <h2>1. L'article</h2>
         <div class="fields">
-          ${fieldHtml(d, "Nom de l'article", 'name', 'text', { span2: true })}
-          ${fieldHtml(d, 'Plateforme', 'platform', 'text', { select: PLATFORMS })}
-          ${fieldHtml(d, 'Stockage', 'stock', 'text', { select: STOCKS })}
-          ${fieldHtml(d, 'Date', 'date', 'date')}
-          ${fieldHtml(d, 'Condition à respecter', 'condition', 'text', { span2: true, placeholder: lock ? '' : 'Facultatif' })}
+          ${fieldHtml(d, "Nom de l'article", 'name', 'text', { span2: true, from: 'achat' })}
+          ${fieldHtml(d, 'Plateforme', 'platform', 'text', { select: PLATFORMS, from: 'achat' })}
+          ${fieldHtml(d, 'Stockage', 'stock', 'text', { select: STOCKS, from: 'achat' })}
+          ${fieldHtml(d, 'Date', 'date', 'date', { from: 'achat' })}
+          ${fieldHtml(d, 'Condition à respecter', 'condition', 'text', { span2: true, from: 'achat', placeholder: lock ? '' : 'Facultatif' })}
         </div>
       </section>
 
       <section class="card">
         <h2>2. Les prix</h2>
         <div class="fields">
-          ${fieldHtml(d, 'Prix affiché (€)', 'V', 'text', { inputmode: 'decimal' })}
-          ${fieldHtml(d, st === 'achat' ? 'Ma proposition (€)' : 'Prix payé (€)', 'P', 'text', { inputmode: 'decimal' })}
-          ${fieldHtml(d, "Frais de port (€)", 'port', 'text', { inputmode: 'decimal' })}
-          ${st === 'achat' ? '' : fieldHtml(d, 'Prix de vente réel (€)', 'finalSale', 'text', { inputmode: 'decimal' })}
+          ${fieldHtml(d, 'Prix affiché (€)', 'V', 'text', { inputmode: 'decimal', from: 'achat' })}
+          ${fieldHtml(d, "Prix d'achat (€)", 'P', 'text', { inputmode: 'decimal', from: 'achat' })}
+          ${fieldHtml(d, "Frais de port (€)", 'port', 'text', { inputmode: 'decimal', from: 'achat' })}
+          ${fieldHtml(d, 'Prix de vente (€)', 'finalSale', 'text', { inputmode: 'decimal', from: 'encours', off: st === 'achat', placeholder: st === 'achat' ? 'Renseigné à la vente' : '' })}
         </div>
       </section>
 
       <section class="card full">
-        <h2>3. Les pièces ${st === 'achat' ? 'à acheter' : 'achetées'}</h2>
+        <h2>3. Les pièces</h2>
         <table>
           <thead><tr><th style="width:44%">Pièce</th><th style="width:24%">Catégorie</th><th style="width:20%">Prix payé (€)</th><th style="width:12%"></th></tr></thead>
           <tbody>
@@ -491,9 +530,9 @@ function renderMain() {
       </section>
 
       <section class="card full">
-        <h2>4. ${st === 'achat' ? 'Revente visée et marge' : st === 'encours' ? 'Revente et marge' : 'Revente'}</h2>
+        <h2>4. Revente et marge</h2>
         <div class="fields">
-          ${fieldHtml(d, st === 'achat' ? 'Revente visée (€)' : 'Revente de référence (€)', 'ref', 'text', { inputmode: 'decimal' })}
+          ${fieldHtml(d, 'Revente de référence (€)', 'ref', 'text', { inputmode: 'decimal' })}
           ${fieldHtml(d, 'Frais de plateforme (%)', 'feePct', 'text', { inputmode: 'decimal' })}
           ${fieldHtml(d, 'Marge visée (%)', 'targetPct', 'text', { inputmode: 'decimal' })}
         </div>
@@ -501,7 +540,7 @@ function renderMain() {
 
       ${st === 'achat' ? `
       <section class="card full" id="nego">
-        <h2>5. Négociation</h2>
+        <h2>Négociation</h2>
         <div class="fields">
           <div class="field">
             <div class="lbl"><span>Plafond à ne pas dépasser (€)</span></div>
@@ -519,7 +558,7 @@ function renderMain() {
       </section>` : ''}
 
       <section class="card full" id="resultCard">
-        <h2>${st === 'achat' ? '6. Résultat' : '5. Résultat'}</h2>
+        <h2>Résultat</h2>
         <div id="result"></div>
       </section>
     </div>
@@ -549,12 +588,12 @@ function updateResult() {
   const r = $('result');
   if (!r) return;
   const tiles = [
-    `<div class="stat"><div class="k">Coût total</div><div class="v">${eur(c.cost)}</div><div class="n">${st === 'achat' ? 'proposition' : 'prix payé'} + port + pièces</div></div>`,
-    `<div class="stat"><div class="k">${st === 'vente' ? 'Prix de vente' : st === 'achat' ? 'Revente visée' : 'Revente retenue'}</div><div class="v">${eur(c.revenue)}</div><div class="n">${revLabel}</div></div>`,
-    `<div class="stat"><div class="k">${st === 'vente' ? 'Bénéfice réel' : 'Bénéfice'}</div><div class="v ${sign(c.profit)}">${c.offer ? eur(c.profit) : '—'}</div><div class="n">après frais</div></div>`,
+    `<div class="stat"><div class="k">Coût total</div><div class="v">${eur(c.cost)}</div><div class="n">prix d'achat + port + pièces</div></div>`,
+    `<div class="stat"><div class="k">Revente retenue</div><div class="v">${eur(c.revenue)}</div><div class="n">${revLabel}</div></div>`,
+    `<div class="stat"><div class="k">Bénéfice</div><div class="v ${sign(c.profit)}">${c.offer ? eur(c.profit) : '—'}</div><div class="n">après frais</div></div>`,
     `<div class="stat"><div class="k">Marge</div><div class="v ${sign(c.margin)}">${pct(c.margin)}</div><div class="n">visée : ${num(d.targetPct)} %</div></div>`,
     st === 'achat' ? `<div class="stat"><div class="k">Prix max à proposer</div><div class="v">${eur(c.maxOffer)}</div><div class="n">${diffText}</div></div>` : '',
-    `<div class="stat"><div class="k">${st === 'achat' ? 'Ma proposition' : 'Prix payé'}</div><div class="v">${c.offer ? eur(num(d.P)) : '—'}</div><div class="n">${c.offer ? '' : 'à renseigner'}</div></div>`,
+    `<div class="stat"><div class="k">Prix d'achat</div><div class="v">${c.offer ? eur(num(d.P)) : '—'}</div><div class="n">${c.offer ? '' : 'à renseigner'}</div></div>`,
     st === 'encours' ? `<div class="stat ro-stat"><div class="k">Prix de vente conseillé</div><div class="v">${eur(c.suggested)}</div><div class="n">pour atteindre la marge visée</div></div>` : ''
   ].filter(Boolean).join('');
 
@@ -654,6 +693,7 @@ function newDeal() {
 
 /* Changer d'onglet / aller sur une fiche */
 function goTo(stage, id) {
+  editingPast.delete(id); delete pastDraft[id];
   chartOn = false;
   tab = stage;
   selected = id;
@@ -873,9 +913,20 @@ main.addEventListener('click', async e => {
     saveDeals();
     renderMain();
     refreshAll();
+  } else if (act === 'editPast') {
+    pastDraft[d.id] = Object.fromEntries(PAST_FIELDS.map(k => [k, d[k]]));
+    editingPast.add(d.id);
+    renderMain();
+  } else if (act === 'savePast') {
+    editingPast.delete(d.id); delete pastDraft[d.id];
+    saveDeals(); renderList(); renderMain();
+  } else if (act === 'cancelPast') {
+    Object.assign(d, pastDraft[d.id] || {});
+    editingPast.delete(d.id); delete pastDraft[d.id];
+    saveDeals(); renderList(); renderMain();
   } else if (act === 'validate') {
     if (!hasNum(d.P)) {
-      await dialog({ title: 'Prix payé manquant', text: "Renseigne le prix que tu as payé (champ « Ma proposition ») avant de valider l'achat.", ok: 'OK', cancel: null });
+      await dialog({ title: 'Prix payé manquant', text: "Renseigne le prix que tu as payé (champ « Prix d'achat ») avant de valider l'achat.", ok: 'OK', cancel: null });
       return;
     }
     const yes = await dialog({ title: "Valider l'achat ?", text: `« ${d.name || 'Sans nom'} » passera dans « En cours ». Tu pourras encore le modifier.`, ok: 'Valider' });
@@ -899,15 +950,59 @@ main.addEventListener('click', async e => {
     d.dateVente = new Date().toISOString().slice(0, 10);
     goTo('vente', d.id);
   } else if (act === 'del') {
-    const yes = await dialog({ title: 'Supprimer cette fiche ?', text: `« ${d.name || 'Sans nom'} » sera supprimée définitivement.`, ok: 'Supprimer' });
-    if (!yes) return;
-    deals = deals.filter(x => x.id !== d.id);
-    selected = visible()[0]?.id ?? null;
-    saveDeals();
-    renderList();
-    renderMain();
+    await deleteDeal(d.id);
   }
 });
+
+/* ----- Supprimer / restaurer une fiche (aussi par clic droit) ----- */
+async function deleteDeal(id) {
+  const d = deals.find(x => x.id === id);
+  if (!d) return;
+  const yes = await dialog({ title: 'Supprimer cette fiche ?', text: `« ${d.name || 'Sans nom'} » sera supprimée définitivement.`, ok: 'Supprimer' });
+  if (!yes) return;
+  deals = deals.filter(x => x.id !== id);
+  editingPast.delete(id); delete pastDraft[id];
+  if (selected === id) selected = visible()[0]?.id ?? null;
+  saveDeals();
+  renderList();
+  renderMain();
+}
+async function restoreDeal(id) {
+  const d = deals.find(x => x.id === id);
+  if (!d) return;
+  const yes = await dialog({ title: 'Restaurer cette fiche ?', text: `« ${d.name || 'Sans nom'} » repasse dans « En cours » et redevient modifiable.`, ok: 'Restaurer' });
+  if (!yes) return;
+  d.stage = 'encours';
+  delete d.dateVente;
+  goTo('encours', id);
+}
+function closeCtx() { document.getElementById('ctx')?.remove(); }
+$('list').addEventListener('contextmenu', e => {
+  const el = e.target.closest('.deal');
+  if (!el) return;
+  e.preventDefault();
+  closeCtx();
+  const d = deals.find(x => x.id === el.dataset.id);
+  if (!d) return;
+  const m = document.createElement('div');
+  m.id = 'ctx'; m.className = 'ctx'; m.setAttribute('role', 'menu');
+  const add = (txt, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.className = cls; b.onclick = () => { closeCtx(); fn(); }; m.append(b); };
+  if (d.stage === 'vente') add('Restaurer (modifier à nouveau)', () => restoreDeal(d.id));
+  add('Supprimer la fiche', () => deleteDeal(d.id), 'danger');
+  document.body.append(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.min(e.clientX, innerWidth - r.width - 8) + 'px';
+  m.style.top = Math.min(e.clientY, innerHeight - r.height - 8) + 'px';
+});
+document.addEventListener('click', e => { if (!e.target.closest('#ctx')) closeCtx(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCtx(); });
+addEventListener('scroll', closeCtx, true);
+addEventListener('blur', closeCtx);
+
+/* ----- Thème ----- */
+$('themeSel').value = themeChoix.get();
+$('themeSel').onchange = e => themeChoix.set(e.target.value);
+addEventListener('themechange', () => { if (chartOn) renderChart(); });
 
 /* ----- Export CSV ----- */
 $('csv').onclick = () => {
