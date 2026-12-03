@@ -245,6 +245,48 @@ const CAT_KEY = 'margetrack-catalogue';
 
 const PLATFORMS = ['Vinted', 'Leboncoin', 'eBay', 'Autre'];
 const STAGES = { achat: 'Achat', encours: 'En cours', vente: 'Vente' };
+const L = t => t.split(',').map(x => x.trim()).filter(Boolean);
+/* ----- Articles et marques (menus) ----- */
+const ART = {
+'Vêtements (de la tête aux pieds)': L("Bonnet, Casquette, Bob, Chapeau, Béret, Bandana, Bandeau, Serre-tête, Cagoule, Tour de cou, Écharpe, Foulard, Cravate, Nœud papillon, Lunettes de soleil, Lunettes de vue, Boucles d'oreilles, Collier, Débardeur, T-shirt, Polo, Chemise, Chemisier, Top, Body, Pull, Sweat à capuche, Sweat col rond, Gilet, Cardigan, Veste en jean, Veste de costume, Blazer, Bomber, Veste de survêtement, Doudoune, Parka, Manteau, Trench, Imperméable, Coupe-vent, Veste en cuir, Polaire, Maillot de foot, Maillot de basket, Ceinture, Gants, Moufles, Montre, Bracelet, Bague, Short, Bermuda, Jean, Pantalon cargo, Pantalon chino, Pantalon de costume, Pantalon de jogging, Jogging, Legging, Jupe, Robe, Combinaison, Salopette, Pyjama, Maillot de bain, Boxer, Culotte, Soutien-gorge, Chaussettes, Collants, Chaussons, Tongs, Sandales, Claquettes, Mocassins, Derbies, Bottines, Bottes, Chaussures de ville, Baskets, Chaussures de running, Chaussures de foot, Chaussures de randonnée"),
+'Sneakers': L("Air Jordan 1, Air Jordan 4, Air Force 1, Air Max 90, Air Max 95, Air Max 97, Dunk Low, Dunk High, Yeezy 350, Yeezy Slide, Samba, Gazelle, Campus, Superstar, Stan Smith, Forum, New Balance 550, New Balance 530, New Balance 9060, Converse Chuck Taylor, Vans Old Skool, Puma Suede, Asics Gel-Kayano, Asics Gel-1130, Salomon XT-6, Autre sneaker"),
+'Téléphones et tablettes': L("iPhone, Samsung Galaxy S, Samsung Galaxy A, Samsung Galaxy Z, Google Pixel, Xiaomi, OnePlus, Oppo, Huawei, Motorola, Nothing Phone, Téléphone à clapet, iPad, iPad mini, iPad Pro, Tablette Android, Liseuse, Apple Watch, Montre connectée, Bracelet connecté, Coque de téléphone, Chargeur, Batterie externe"),
+'Informatique': L("PC portable, PC de bureau, PC gamer, Mini PC, MacBook Air, MacBook Pro, iMac, Mac mini, Chromebook, Carte graphique, Processeur, Carte mère, Mémoire RAM, SSD, Disque dur, Alimentation, Boîtier PC, Ventirad, Watercooling, Écran PC, Écran gaming, Clavier, Souris, Tapis de souris, Casque PC, Webcam, Microphone, Imprimante, Routeur, NAS, Hub USB, Station d'accueil"),
+'Audio et vidéo': L("Casque audio, Écouteurs sans fil, Écouteurs filaires, Enceinte Bluetooth, Barre de son, Enceinte connectée, Platine vinyle, Ampli, Chaîne hi-fi, Radio, Télévision, Vidéoprojecteur, Lecteur Blu-ray, Box TV, Clé TV"),
+'Photo et caméras': L("Appareil photo reflex, Appareil photo hybride, Compact, Appareil photo instantané, Appareil photo argentique, Objectif, Flash, Trépied, Caméra d'action, Caméscope, Drone, Stabilisateur, Carte mémoire"),
+'Jeux vidéo': L("Console de salon, Console portable, Manette, Casque gaming, Volant, Joystick, Jeu vidéo, Jeu rétro, Carte Pokémon, Carte à collectionner, Figurine, Casque VR, Console rétro, Carte mémoire de console"),
+'Sacs et accessoires': L("Sac à main, Sac à dos, Sac bandoulière, Sac banane, Sac de voyage, Valise, Cabas, Pochette, Portefeuille, Porte-cartes, Porte-clés, Parapluie, Gourde, Sac de sport"),
+'Montres et bijoux': L("Montre automatique, Montre à quartz, Montre vintage, Bracelet en argent, Collier en or, Bague en argent, Boucles d'oreilles en or, Pendentif, Chaîne, Gourmette"),
+'Maison et déco': L("Canapé, Fauteuil, Chaise, Table, Table basse, Bureau, Étagère, Commode, Lit, Matelas, Lampe, Luminaire, Miroir, Tapis, Rideaux, Cadre, Vase, Bougie, Plante artificielle, Vaisselle, Verres, Couverts, Casseroles, Poêle, Linge de lit"),
+'Électroménager': L("Aspirateur, Aspirateur robot, Robot cuiseur, Robot pâtissier, Blender, Cafetière, Machine à expresso, Bouilloire, Grille-pain, Friteuse à air, Micro-ondes, Four, Plaque de cuisson, Réfrigérateur, Lave-linge, Lave-vaisselle, Sèche-linge, Fer à repasser, Centrale vapeur, Ventilateur, Radiateur, Purificateur d'air, Sèche-cheveux, Lisseur, Rasoir, Tondeuse à cheveux, Brosse à dents électrique"),
+'Sport et plein air': L("Vélo de route, VTT, Vélo électrique, Trottinette électrique, Trottinette, Skateboard, Roller, Casque de vélo, Raquette de tennis, Raquette de padel, Club de golf, Ballon, Haltères, Tapis de yoga, Tapis de course, Vélo d'appartement, Tente, Sac de couchage, Sac de randonnée, Planche de surf, Snowboard, Skis, Casque de ski, Combinaison de surf, Gants de boxe, Canne à pêche"),
+'Outils et bricolage': L("Perceuse, Perceuse-visseuse, Meuleuse, Scie circulaire, Scie sauteuse, Ponceuse, Visseuse à choc, Boîte à outils, Établi, Compresseur, Nettoyeur haute pression, Tondeuse, Taille-haie, Débroussailleuse, Tronçonneuse, Poste à souder"),
+'Auto, moto et mobilité': L("Autoradio, GPS, Dashcam, Casque moto, Blouson moto, Gants moto, Jantes, Pneus, Barres de toit, Siège auto enfant, Trottinette enfant"),
+'Bébé et enfant': L("Poussette, Siège auto bébé, Lit bébé, Parc, Chaise haute, Jouet en bois, Jeu de construction, Peluche, Puzzle, Jeu de société, Déguisement"),
+'Loisirs et culture': L("Guitare, Guitare électrique, Basse, Clavier piano, Piano numérique, Batterie, Ukulélé, Violon, Micro, Table de mixage, Livre, Manga, BD, Vinyle, CD, DVD, Instrument de musique, Matériel de dessin, Machine à coudre"),
+'Autre': ['Autre article']
+};
+const MARQUES = {
+'Vêtements (de la tête aux pieds)': L("Nike, Adidas, Puma, Reebok, New Balance, Under Armour, Champion, Fila, Kappa, Lacoste, Ralph Lauren, Tommy Hilfiger, Calvin Klein, Levi's, Diesel, Guess, Hugo Boss, The North Face, Patagonia, Columbia, Carhartt, Dickies, Supreme, Stüssy, Stone Island, C.P. Company, Moncler, Canada Goose, Barbour, Burberry, Gucci, Louis Vuitton, Dior, Chanel, Balenciaga, Prada, Versace, Zara, H&M, Bershka, Pull&Bear, Uniqlo, Mango, Jules, Celio, Kiabi, Decathlon, Salomon, Napapijri, Fred Perry, Ellesse, Umbro, Hollister, Abercrombie, Gap, Superdry, Jack & Jones, Only, Vans, Converse, Timberland, Dr. Martens, UGG, Birkenstock, Crocs, Autre marque"),
+'Sneakers': L("Nike, Jordan, Adidas, Yeezy, New Balance, Converse, Vans, Puma, Reebok, Asics, Saucony, Salomon, Hoka, On Running, Mizuno, Fila, Autre marque"),
+'Téléphones et tablettes': L("Apple, Samsung, Google, Xiaomi, OnePlus, Oppo, Huawei, Honor, Motorola, Nokia, Sony, Realme, Nothing, Fairphone, Amazon, Kobo, Garmin, Fitbit, Autre marque"),
+'Informatique': L("Apple, Asus, Acer, MSI, Lenovo, HP, Dell, Microsoft, Razer, Alienware, Gigabyte, NVIDIA, AMD, Intel, Corsair, Kingston, Crucial, Samsung, Western Digital, Seagate, Logitech, SteelSeries, HyperX, Cooler Master, NZXT, be quiet!, Thermaltake, LG, BenQ, AOC, Dell, Epson, Canon, Brother, TP-Link, Netgear, Synology, Autre marque"),
+'Audio et vidéo': L("Sony, Bose, Apple, Samsung, JBL, Sennheiser, Beats, Marshall, Bang & Olufsen, Jabra, Anker, Sonos, Yamaha, Denon, Technics, Audio-Technica, Pioneer, LG, Philips, Panasonic, TCL, Hisense, Epson, Autre marque"),
+'Photo et caméras': L("Canon, Nikon, Sony, Fujifilm, Panasonic, Olympus, Leica, Pentax, GoPro, DJI, Insta360, Polaroid, Instax, Sigma, Tamron, Autre marque"),
+'Jeux vidéo': L("Sony PlayStation, Microsoft Xbox, Nintendo, Sega, Valve, Meta, Logitech, Razer, Turtle Beach, Pokémon, Magic, Yu-Gi-Oh!, Panini, Funko, Lego, Autre marque"),
+'Sacs et accessoires': L("Louis Vuitton, Gucci, Chanel, Hermès, Dior, Prada, Longchamp, Lacoste, Michael Kors, Kipling, Eastpak, Herschel, Samsonite, Delsey, The North Face, Nike, Adidas, Fjällräven, Furla, Coach, Autre marque"),
+'Montres et bijoux': L("Casio, G-Shock, Seiko, Citizen, Swatch, Tissot, Fossil, Daniel Wellington, Rolex, Omega, Tag Heuer, Longines, Festina, Pandora, Thomas Sabo, Swarovski, Apple, Garmin, Autre marque"),
+'Maison et déco': L("IKEA, Maisons du Monde, Conforama, But, Alinéa, La Redoute, Habitat, Kave Home, Zara Home, H&M Home, Le Creuset, Tefal, Ligne Roset, Autre marque"),
+'Électroménager': L("Dyson, Rowenta, Moulinex, Seb, Tefal, Philips, Krups, Nespresso, De'Longhi, Delonghi, Kitchenaid, Thermomix, Ninja, Xiaomi, Roborock, iRobot, Bosch, Siemens, Miele, Samsung, LG, Whirlpool, Electrolux, Beko, Brandt, Candy, Braun, Babyliss, GHD, Autre marque"),
+'Sport et plein air': L("Decathlon, Nike, Adidas, Puma, Salomon, Rossignol, Head, Wilson, Babolat, Yonex, Giant, Trek, Specialized, Cannondale, Btwin, Rockrider, Xiaomi, Segway, Ninebot, Oxelo, Quechua, The North Face, Patagonia, Quiksilver, Burton, Autre marque"),
+'Outils et bricolage': L("Bosch, Makita, DeWalt, Milwaukee, Hilti, Ryobi, Black+Decker, Metabo, Stanley, Einhell, Parkside, Karcher, Husqvarna, Stihl, Autre marque"),
+'Auto, moto et mobilité': L("Pioneer, Kenwood, Garmin, TomTom, Michelin, Bridgestone, Continental, Goodyear, Alpinestars, Dainese, Shark, Arai, Bell, Britax, Autre marque"),
+'Bébé et enfant': L("Chicco, Bébé Confort, Maxi-Cosi, Cybex, Joolz, Stokke, Béaba, Lego, Playmobil, Fisher-Price, Vtech, Hasbro, Mattel, Ravensburger, Nerf, Autre marque"),
+'Loisirs et culture': L("Fender, Gibson, Yamaha, Ibanez, Roland, Korg, Pearl, Boss, Casio, Pioneer DJ, Shure, Behringer, Singer, Brother, Autre marque"),
+'Autre': ['Autre marque']
+};
+const sectionDe = it => Object.keys(ART).find(k => ART[k].includes(it)) || null;
+const marquesDe = it => { const k = sectionDe(it); return k ? MARQUES[k] : [...new Set(Object.values(MARQUES).flat())].sort((a, b) => a.localeCompare(b, 'fr')); };
 const STOCKS = ['Inconnu', '64 Go', '128 Go', '256 Go', '512 Go'];
 
 const DEFAULT_SET = { ref: 100, low: 80, high: 120, marge: 30, frais: 0 };
@@ -273,6 +315,8 @@ const SEED = [
 const TIPS = {
   name: "Le nom de l'article, par exemple « iPhone 15 noir, vitre cassée ».",
   platform: "Le site où tu as trouvé l'annonce.",
+  item: "Le type d'objet. Il classe l'offre et limite la liste des marques à celles qui existent pour cet objet.",
+  brand: "La marque de l'objet. Laisse vide si tu ne la connais pas.",
   stock: "La capacité de stockage. Elle change beaucoup le prix de revente. Vérifie-la dans Réglages > Général > Informations.",
   condition: "Ce qui doit être vrai pour que l'offre tienne, par exemple « iCloud retiré par le vendeur ».",
   V: "Le prix affiché sur l'annonce, avant négociation.",
@@ -390,7 +434,7 @@ function renderList() {
     return `<div class="deal ${d.id === selected ? 'active' : ''}" data-id="${d.id}">
       <div class="deal-name">${esc(d.name) || 'Sans nom'}</div>
       <div class="deal-meta">
-        <span>${esc(d.platform)} · ${esc(d.stock)}</span>
+        <span>${esc(d.brand ? d.brand + ' · ' : '')}${esc(d.platform)} · ${esc(d.stock)}</span>
         ${right}
       </div>
     </div>`;
@@ -472,7 +516,7 @@ function renderSettings() {
 
 /* ================= Zone principale ================= */
 const RANK = { achat: 0, encours: 1, vente: 2 };
-const PAST_FIELDS = ['name', 'platform', 'stock', 'date', 'condition', 'V', 'P', 'port'];
+const PAST_FIELDS = ['item', 'brand', 'name', 'platform', 'stock', 'date', 'condition', 'V', 'P', 'port'];
 const editingPast = new Set(), pastDraft = {};
 const pastLocked = (d, from) => RANK[d.stage] > RANK[from] && !editingPast.has(d.id);
 function fieldHtml(d, label, f, type = 'text', opts = {}) {
@@ -480,8 +524,10 @@ function fieldHtml(d, label, f, type = 'text', opts = {}) {
   const ro = opts.ro ? 'readonly class="ro"' : '';
   const dis = (isLocked(d) || opts.off || (opts.from && pastLocked(d, opts.from))) ? 'disabled' : '';
   const span = opts.span2 ? 'span2' : '';
-  const inner = opts.select
-    ? `<select data-f="${f}" ${dis}>${opts.select.map(o => `<option ${o === d[f] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+  const inner = opts.groups
+    ? `<select data-f="${f}" ${dis}><option value="">${esc(opts.vide || 'Non précisé')}</option>${Object.entries(opts.groups).map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(o => `<option value="${esc(o)}" ${o === d[f] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</optgroup>`).join('')}</select>`
+    : opts.select
+    ? `<select data-f="${f}" ${dis}>${opts.select.map(o => `<option value="${esc(o)}" ${o === (d[f] || '') ? 'selected' : ''}>${o === '' ? 'Non précisée' : esc(o)}</option>`).join('')}</select>`
     : `<input type="${type}" data-f="${f}" value="${esc(opts.value ?? d[f])}" ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} ${ro} ${dis} ${opts.placeholder ? `placeholder="${esc(opts.placeholder)}"` : ''}>`;
   return `<div class="field ${span}"><div class="lbl"><span>${label}</span>${tip}</div>${inner}</div>`;
 }
@@ -525,6 +571,8 @@ function renderMain() {
       <section class="card">
         <h2>1. L'article</h2>
         <div class="fields">
+          ${fieldHtml(d, "Type d'article", 'item', 'text', { groups: ART, vide: 'Choisir un article…', from: 'achat' })}
+          ${fieldHtml(d, 'Marque', 'brand', 'text', { select: ['', ...marquesDe(d.item)], from: 'achat' })}
           ${fieldHtml(d, "Nom de l'article", 'name', 'text', { span2: true, from: 'achat' })}
           ${fieldHtml(d, 'Plateforme', 'platform', 'text', { select: PLATFORMS, from: 'achat' })}
           ${fieldHtml(d, 'Stockage', 'stock', 'text', { select: STOCKS, from: 'achat' })}
@@ -876,7 +924,11 @@ function onEdit(e) {
     d[t.dataset.f] = t.value;
     saveDeals();
     if (t.dataset.f === 'name') { const h = $('title'); if (h) h.textContent = t.value || 'Nouvelle offre'; }
-    if (t.dataset.f === 'platform' || t.dataset.f === 'stock') renderMain();
+    if (t.dataset.f === 'item') {
+      if (d.brand && !marquesDe(d.item).includes(d.brand)) d.brand = '';
+      if (!String(d.name || '').trim() && d.item) d.name = d.item;
+      saveDeals(); renderMain();
+    } else if (t.dataset.f === 'platform' || t.dataset.f === 'stock') renderMain();
     else refreshAll();
   } else if (t.dataset.pf) {
     const part = d.parts[+t.dataset.p];
