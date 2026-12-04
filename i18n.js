@@ -11,7 +11,7 @@
   const choix = window.I18N_CLE ? lire(window.I18N_CLE) : '';
   const lang = CODES.includes(choix) ? choix : site;
   document.documentElement.lang = lang;
-  if (lang !== 'fr') document.write('<script src="/i18n/' + lang + '.js?1"><\/script>');
+  if (lang !== 'fr') document.write('<script src="/i18n/' + lang + '.js?2"><\/script>');
 
   let exact = null, motifs = null, retour = null;
   const prepare = () => {

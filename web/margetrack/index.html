@@ -105,6 +105,11 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .sugg-item{padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:14px}
 .sugg-item:hover{background:var(--primary-soft)}
 .sugg-item .cat{color:var(--muted);font-size:12px;white-space:nowrap;align-self:center}
+.plink{font-size:12px;margin-left:8px;white-space:nowrap}
+.chk{text-align:center;width:1%}
+.chk input{width:18px;height:18px;cursor:pointer}
+.ptable{overflow-x:auto}
+.ptotal{font-weight:700}
 .parts-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 
 /* ---------- Résultat ---------- */
@@ -709,30 +714,25 @@ function renderMain() {
 
       <section class="card full">
         <h2>3. Les pièces</h2>
-        <table>
-          <thead><tr><th style="width:44%">Pièce</th><th style="width:24%">Catégorie</th><th style="width:20%">Prix payé (€)</th><th style="width:12%"></th></tr></thead>
+        <div class="ptable"><table>
+          <thead><tr><th>Pièce</th><th>Catégorie</th><th>Total payé (€)</th><th class="chk">Commandé</th><th class="chk">Reçu</th><th></th></tr></thead>
           <tbody>
             ${d.parts.map((p, i) => `
               <tr>
-                <td><div class="ac">
-                  <input data-p="${i}" data-pf="name" value="${esc(p.name)}" autocomplete="off" placeholder="Tape une pièce…" ${lock ? 'disabled' : ''}>
-                  <div class="sugg"></div>
-                </div></td>
-                <td><select data-p="${i}" data-pf="category" ${lock ? 'disabled' : ''}>
-                  <option value="">— choisir —</option>
-                  ${catalogue.categories.map(c => `<option value="${esc(c)}" ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-                </select></td>
-                <td><input data-p="${i}" data-pf="price" value="${esc(p.price)}" inputmode="decimal" ${lock ? 'disabled' : ''}></td>
-                <td>${lock ? '' : `<button class="btn btn-ghost" data-act="delPart" data-p="${i}" title="Supprimer">✕</button>`}</td>
-              </tr>`).join('') || '<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:18px">Aucune pièce</td></tr>'}
+                <td><span translate="no">${esc(p.name)}</span>${/^https?:\/\//i.test(p.link || '') ? ` <a class="plink" href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Suivre le colis</a>` : ''}</td>
+                <td>${esc(p.category)}</td>
+                <td>${eur(num(p.price))}</td>
+                <td class="chk"><input type="checkbox" data-p="${i}" data-pc="ordered" aria-label="Commandé" ${p.ordered ? 'checked' : ''} ${lock ? 'disabled' : ''}></td>
+                <td class="chk"><input type="checkbox" data-p="${i}" data-pc="received" aria-label="Reçu" ${p.received ? 'checked' : ''} ${lock ? 'disabled' : ''}></td>
+                <td style="white-space:nowrap">${lock ? '' : `<button class="btn btn-ghost" data-act="editPart" data-p="${i}" title="Modifier">✎</button><button class="btn btn-ghost" data-act="delPart" data-p="${i}" title="Supprimer">✕</button>`}</td>
+              </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px">Aucune pièce</td></tr>'}
           </tbody>
-        </table>
+        </table></div>
         ${lock ? '' : `
         <div class="parts-actions">
           <button class="btn" data-act="addPart">+ Pièce achetée</button>
           <button class="btn" data-act="addCat">+ Ajouter une catégorie</button>
-        </div>
-        <div class="hint">Tape le nom d'une pièce : les pièces déjà connues apparaissent, avec leur catégorie.</div>`}
+        </div>`}
       </section>
 
       <section class="card full">
@@ -915,6 +915,59 @@ function switchTab(k) {
   renderMain();
 }
 
+/* Fenêtre « pièce » : tous les détails d'un achat de pièce */
+function partDialog(p = null) {
+  return new Promise(resolve => {
+    const m = $('modal'), q = p || {};
+    const val = k => esc(q[k] ?? '');
+    const num2 = id => num($(id).value);
+    const field = (id, label, extra = '', span = '') => `<div class="field ${span}"><div class="lbl"><span>${label}</span></div>${extra}</div>`;
+    const money = (id, label, v, ph = '') => field(id, label, `<input id="${id}" inputmode="decimal" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`);
+    m.innerHTML = `<div class="box wide" role="dialog" aria-modal="true">
+      <h3>${esc(p ? 'Modifier la pièce' : 'Ajouter une pièce')}</h3>
+      <div class="fields">
+        ${field('pgName', 'Nom de la pièce', `<input id="pgName" list="pgNames" value="${val('name')}" autocomplete="off" placeholder="Tape une pièce…"><datalist id="pgNames">${allParts().map(x => `<option value="${esc(x.name)}"></option>`).join('')}</datalist>`)}
+        ${field('pgCat', 'Catégorie', `<select id="pgCat"><option value="">— choisir —</option>${catalogue.categories.map(c => `<option value="${esc(c)}" ${c === q.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`)}
+        ${money('pgBase', 'Prix affiché (€)', q.base ?? q.price)}
+        ${money('pgPay', 'Prix payé (€)', q.pay, 'Comme le prix affiché')}
+        ${money('pgTax', 'Taxes / TVA (€)', q.tax)}
+        ${money('pgShip', 'Frais de livraison (€)', q.ship)}
+        ${money('pgOther', 'Autres frais (€)', q.other)}
+        ${field('pgTot', 'Total payé (€)', '<div class="ptotal" id="pgTot"></div>')}
+        ${field('pgLink', 'Lien de suivi de la livraison', `<input id="pgLink" type="url" value="${val('link')}" placeholder="https://" autocomplete="off">`, 'span2')}
+      </div>
+      <div class="err" id="dlgErr"></div>
+      <div class="row"><button class="btn" id="dlgNo">Annuler</button><button class="btn btn-primary" id="dlgOk">Enregistrer</button></div>
+    </div>`;
+    m.style.display = 'flex';
+    const total = () => {
+      const pay = $('pgPay').value.trim() === '' ? num2('pgBase') : num2('pgPay');
+      return Math.round((pay + num2('pgTax') + num2('pgShip') + num2('pgOther')) * 100) / 100;
+    };
+    const maj = () => { $('pgTot').textContent = eur(total()); };
+    maj();
+    m.oninput = maj;
+    $('pgName').onchange = () => {
+      const f = allParts().find(x => x.name.toLowerCase() === $('pgName').value.trim().toLowerCase());
+      if (f && !$('pgCat').value && catalogue.categories.includes(f.category)) $('pgCat').value = f.category;
+    };
+    $('pgName').focus();
+    const close = v => { m.style.display = 'none'; m.innerHTML = ''; m.oninput = null; resolve(v); };
+    $('dlgOk').onclick = () => {
+      const name = $('pgName').value.trim(), link = $('pgLink').value.trim();
+      if (!name) { $('dlgErr').textContent = 'Saisis un nom.'; return; }
+      if (link && !/^https?:\/\//i.test(link)) { $('dlgErr').textContent = 'Le lien doit commencer par http:// ou https://'; return; }
+      const t = total();
+      close({ ...q, name, category: $('pgCat').value, base: $('pgBase').value.trim(), pay: $('pgPay').value.trim(), tax: $('pgTax').value.trim(), ship: $('pgShip').value.trim(), other: $('pgOther').value.trim(), link, price: String(t) });
+    };
+    $('dlgNo').onclick = () => close(null);
+    m.onkeydown = e => {
+      if (e.key === 'Enter' && e.target.tagName !== 'SELECT') { e.preventDefault(); $('dlgOk').click(); }
+      if (e.key === 'Escape') close(null);
+    };
+  });
+}
+
 /* Fenêtre de dialogue intégrée (les pop-up du navigateur sont bloquées dans certaines pages) */
 function dialog({ title, text = '', input = null, ok = 'OK', cancel = 'Annuler', validate = null }) {
   return new Promise(resolve => {
@@ -1058,6 +1111,14 @@ function onEdit(e) {
     if (t.dataset.f === 'name') { const h = $('title'); if (h) h.textContent = t.value || T('Nouvelle offre'); }
     if (t.dataset.f === 'platform' || t.dataset.f === 'stock') renderMain();
     else refreshAll();
+  } else if (t.dataset.pc) {
+    const part = d.parts[+t.dataset.p];
+    if (!part) return;
+    part[t.dataset.pc] = t.checked;
+    if (t.dataset.pc === 'received' && t.checked) part.ordered = true;
+    if (t.dataset.pc === 'ordered' && !t.checked) part.received = false;
+    saveDeals();
+    renderMain();
   } else if (t.dataset.pf) {
     const part = d.parts[+t.dataset.p];
     part[t.dataset.pf] = t.value;
@@ -1120,12 +1181,15 @@ main.addEventListener('click', async e => {
   if (!b || !d) return;
   const act = b.dataset.act;
   if (isLocked(d) && act !== 'del' && act !== 'restore') return;
-  if (act === 'addPart') {
-    d.parts.push({ name: '', category: '', price: '' });
+  if (act === 'addPart' || act === 'editPart') {
+    const i = act === 'editPart' ? +b.dataset.p : -1;
+    const r = await partDialog(i >= 0 ? d.parts[i] : null);
+    if (!r) return;
+    if (i >= 0) d.parts[i] = r; else d.parts.push(r);
+    remember(r);
     saveDeals();
     renderMain();
-    const names = main.querySelectorAll('[data-pf="name"]');
-    names[names.length - 1]?.focus();
+    refreshAll();
   } else if (act === 'addCat') {
     const name = await dialog({ title: 'Nouvelle catégorie', text: 'Nom de la catégorie de pièce :', input: { placeholder: 'ex. Câble' }, ok: 'Ajouter', validate: v => v.trim() ? '' : 'Saisis un nom.' });
     if (name && !catalogue.categories.some(c => c.toLowerCase() === name.trim().toLowerCase())) {
