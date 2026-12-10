@@ -586,7 +586,7 @@ function renderChart() {
     body = `<div class="empty" style="padding:40px 10px"><h2>Pas encore de vente</h2><p>Le graphique apparaît dès que tu marques un article comme vendu. Chaque vente ajoute un point.</p></div>`;
   } else {
     const cums = [0]; sold.forEach(d => cums.push(cums[cums.length - 1] + calc(d).profit));
-    const W = 860, H = 340, L = 70, R = 24, T = 20, B = 46;
+    const W = 860, H = 340, L = 70, R = 24, haut = 20, B = 46; // pas « T » : c'est la fonction de traduction
     const n = sold.length;
     let lo = Math.min(...cums), hi = Math.max(...cums);
     if (hi === lo) { hi += 1; lo -= 1; }
@@ -595,7 +595,7 @@ function renderChart() {
     lo = Math.floor(lo / stepY) * stepY; hi = Math.ceil(hi / stepY) * stepY;
     if (hi === lo) hi += stepY;
     const X = i => L + i * (W - L - R) / n;
-    const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    const Y = v => haut + (hi - v) / (hi - lo) * (H - haut - B);
     const grid = []; for (let v = lo; v <= hi + stepY / 2; v += stepY) grid.push(v);
     const step = Math.ceil(n / 10);
     const good = '#16a34a', bad = '#dc2626';
